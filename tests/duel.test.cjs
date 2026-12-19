@@ -1,0 +1,92 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const {EventEmitter}=require('node:events');
+const Carts=require('../dist/engine.js');
+const load=name=>fs.readFileSync(__dirname+'/../dist/'+name,'utf8');
+const html=load('index.html'),duel=load('duel.js'),app=load('app.js');
+const service=new Map();
+const settle=()=>new Promise(r=>setImmediate(r));
+class Link extends EventEmitter{
+ constructor(peer){super();this.peer=peer}
+ send(data){const wire=JSON.stringify(data);queueMicrotask(()=>this.other.emit('data',JSON.parse(wire)))}
+ close(){
+  if(!this.open)return;
+  this.open=this.other.open=false;
+  queueMicrotask(()=>{this.emit('close');this.other.emit('close')});
+ }
+}
+class Peer extends EventEmitter{
+ constructor(id){
+  super();this.id=id||crypto.randomUUID();
+  queueMicrotask(()=>{
+   if(service.has(this.id))this.emit('error',{type:'unavailable-id'});
+   else if(!this.dead){service.set(this.id,this);this.emit('open',this.id)}
+  });
+ }
+ connect(id,options){
+  assert.equal(options.serialization,'json');
+  const other=service.get(id);
+  if(!other){queueMicrotask(()=>this.emit('error',{type:'peer-unavailable'}));return null}
+  const a=new Link(id),b=new Link(this.id);
+  a.other=b;b.other=a;
+  queueMicrotask(()=>{other.emit('connection',b);a.open=b.open=true;b.emit('open');a.emit('open')});
+  return a;
+ }
+ destroy(){this.dead=true;if(service.get(this.id)===this)service.delete(this.id);this.emit('close')}
+}
+function driver(name,hash=''){
+ const ids=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],{value:'',hidden:false,style:{},append(){},replaceChildren(){}}]));
+ const document={getElementById:id=>{assert.ok(ids[id],id);return ids[id]},addEventListener(){},querySelectorAll:()=>[],createElement:()=>({style:{},append(){}}),body:{classList:{add(){},remove(){}}}};
+ const location={hash,href:'https://example.org/carts-skybound/',pathname:'/carts-skybound/',search:''};
+ const ctx=vm.createContext({document,Carts,URLSearchParams,URL,location,history:{replaceState(){}},window:{Peer,RTCPeerConnection:class{},location,addEventListener(){}},crypto,performance,requestAnimationFrame(){},clearTimeout,setTimeout:(f,ms)=>setTimeout(f,ms).unref(),confirm:()=>true,Arena:{available:true}});
+ const read=js=>vm.runInContext(js,ctx);
+ read(duel);read(app);ids.name.value=name;
+ return {read,ids,join(code){ids.duelCode.value=code;ids.joinForm.onsubmit({preventDefault(){}})}};
+}
+test('room code, guest admission, host start, input, state, rematch and disconnect',async()=>{
+ const host=driver('Sam'),guest=driver('Kai'),late=driver('Lee');
+ host.read('rounds=3');host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
+ const code=host.ids.hostCode.value;
+ assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);assert.equal(host.ids.startDuel.disabled,true);
+ host.ids.startDuel.onclick();assert.equal(host.read('playing'),false);
+ guest.join(code.toLowerCase());await settle();
+ assert.equal(guest.read('me'),1);assert.equal(guest.ids.startDuel.hidden,true);
+ assert.match(guest.ids.duelStatus.textContent,/3 attempts/);
+ assert.equal(host.ids.startDuel.disabled,false);
+ late.join(code);await settle();assert.match(late.ids.duelStatus.textContent,/two drivers/);
+ assert.equal(late.read('duel'),null);
+ host.ids.startDuel.onclick();await settle();
+ for(const d of [host,guest]){
+  const s=d.read('game');assert.equal(s.mode,'duel');assert.equal(s.rounds,3);
+  assert.equal(s.players.length,2);assert.equal(s.players[0].z,-s.players[1].z);
+  assert.ok(s.players.every(p=>!p.bot));assert.equal(s.players[1].name,'Kai');
+ }
+ guest.read("duel.send({type:'input',input:{up:true,left:true}})");await settle();
+ assert.equal(host.read('inputs[1].up'),true);
+ host.read("game.phase='active'; Carts.step(game,inputs,1/60);broadcast({type:'state',state:game})");await settle();
+ assert.ok(guest.read('game.players[1].speed')>0);
+ host.ids.rematch.onclick();await settle();
+ assert.equal(guest.read('game.phase'),'countdown');
+ guest.ids.exit.onclick();await settle();
+ for(const d of [host,guest])assert.equal(d.read('playing'),false);
+ assert.equal(service.size,0);
+});
+test('invalid codes stay local, expired codes allow retry, links prefill without connecting',async()=>{
+ const g=driver('Jo','#duel=ABC234');
+ assert.equal(g.ids.duelCode.value,'ABC234');assert.equal(g.read('duel'),null);
+ g.join('123');assert.match(g.ids.duelStatus.textContent,/six-character/);
+ g.join('ABC-234');await settle();
+ assert.match(g.ids.duelStatus.textContent,/not found/);assert.equal(g.ids.duelMenu.hidden,false);
+ g.ids.createDuel.onclick();await settle();g.ids.cancelDuel.onclick();assert.equal(service.size,0);
+});
+test('duels last 3, 5 and 7 attempts, without computer drivers or hidden scores',()=>{
+ for(const rounds of [3,5,7]){
+  const s=Carts.create('duel',rounds,['A','B'],[false,false]);
+  for(let i=0;i<26000&&s.phase!=='finished';i++){
+   Carts.step(s,s.players.map(p=>({up:p.stage==='ramp',chute:p.launch>.2})),1/60);
+  }
+  assert.equal(s.phase,'finished');assert.equal(Carts.standings(s).length,2);
+  for(const p of s.players){assert.equal(p.history.length,rounds);assert.ok(p.total>0&&!p.bot)}
+ }
+});

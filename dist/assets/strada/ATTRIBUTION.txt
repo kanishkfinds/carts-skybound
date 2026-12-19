@@ -1,0 +1,25 @@
+CARTS — Skybound / Alpine Reservoir
+Strada by Leonxlnx and contributors
+Source https://github.com/Leonxlnx/Strada
+Revision 49c6e860c5370dbeac152e8b1a59f57cb88c219a
+MIT license in STRADA-LICENSE.txt
+
+Original Strada library resources bundled locally
+- public/models/0.car and 0-lite.car, renamed corsa.bin and corsa-lite.bin
+- public/models/crinale.bin
+- public/surface/aretes.webp, bridges.webp, chip.png, fields.png, groves.png,
+  luce.webp, onda.bin, schist.png, tramonto.webp
+- viaduct.bin is the fifth block of the uncompressed public/models/bridges.bin.
+  Its original vertex, finish and index streams are decoded in models.js.
+  CARTS fits the segment to the two mirrored ramp profiles at runtime.
+
+Source adaptations
+- src/motor.js and src/bridges.js for decoding, finishes and wheel placement
+- src/crinale.js for highland contour samples, slope and ground shading
+- src/onda.js and src/light.js for wave data, atmospheric scattering, mountain
+  lookups and water. CARTS omits the upstream planar reflection pass.
+- src/surface.js and src/surface-images.js for pavement detail and texture handling
+
+Three.js r180 is bundled separately. See ../../vendor/THREE-LICENSE.txt.
+The scoring markings, launch profile, game rules, canopy and HUD belong to
+the CARTS game implementation. No GTA art, audio or map files are included.
