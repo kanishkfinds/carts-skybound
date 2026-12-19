@@ -1,5 +1,7 @@
 # CARTS — Skybound
 
+**[▶ Play CARTS Skybound in your browser](https://kanishkfinds.github.io/carts-skybound/)**
+
 Launch a parachute-equipped car from opposing highland viaducts and land on one circular target above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all. Select **View arena** for an overhead look at both launch points.
 
 ## Quick start
