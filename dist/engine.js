@@ -118,7 +118,9 @@ function fly(p,input,dt,wind){
  if(p.armed&&p.vy<=0)p.chute=true;
  if(p.chute)p.inflate=Math.min(1,p.inflate+dt/OPEN_TIME);
  const lift=smooth(p.inflate);
- const trim=Number(!!input.up)-Number(p.chute&&!!input.down);
+ const command=Number(!!input.up)-Number(p.chute&&!!input.down);
+ // Quarter-strength flare under canopy. Wheel brakes use input.down directly.
+ const trim=command<0?command*.25:command;
  const free=1-lift;
  const vx=p.vx,vy=p.vy,vz=p.vz;
  const flow=Math.hypot(vx-wind,vy,vz);
@@ -134,8 +136,8 @@ function fly(p,input,dt,wind){
  p.vz-=vz*drag*free*dt;
  p.vy-=(GRAV+vy*drag+(air?1.15*trim:0))*free*dt;
  if(lift>0){
-  const v=trim<0?6:trim>0?30:21;
-  const sink=(trim<0?4.2:trim>0?7.1:6.2)+.56*p.steer*p.steer;
+  const v=21+trim*(trim<0?15:9);
+  const sink=6.2+trim*(trim<0?2:.9)+.56*p.steer*p.steer;
   p.vx=approach(p.vx,Math.sin(p.heading)*v+wind,dt*2.25*lift);
   p.vz=approach(p.vz,Math.cos(p.heading)*v,dt*2.25*lift);
   p.vy=approach(p.vy,-sink,dt*2.8*lift);

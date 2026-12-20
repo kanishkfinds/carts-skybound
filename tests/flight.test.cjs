@@ -120,6 +120,10 @@ test('S has no effect in free fall and still slows the open chute',()=>{
  advance(neutral,{chute:true},150);advance(braking,{chute:true},150);
  advance(neutral,{},60);advance(braking,{down:true},60);
  assert.ok(braking.players[0].speed<neutral.players[0].speed);
+ advance(neutral,{},960);advance(braking,{down:true},960);
+ near(neutral.players[0].speed,21);
+ near(braking.players[0].speed,21-(21-6)/4);
+ near(braking.players[0].vy,-(6.2-(6.2-4.2)/4));
 });
 test('W completes a forward flip and canopy tension levels the car',()=>{
  const s=launch(),p=s.players[0];

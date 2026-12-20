@@ -28,7 +28,7 @@ Use the music button to mute or unmute. The overhead camera and the reduced moti
 ## Controls
 
 - **W / ↑** — accelerate, flip forward in free fall or extend your glide
-- **S / ↓** — brake on the ramp or after landing, or slow your glide under the chute
+- **S / ↓** — brake on the ramp or after landing, or gently slow your glide under the chute (21 to 17.25 m/s in still air)
 - **A/D or ←/→** — steer
 - **Space** — arm the parachute on ascent or open it during free fall
 - **C** — change between chase and tactical camera
