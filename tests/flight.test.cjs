@@ -122,7 +122,7 @@ test('S has no effect in free fall and still slows the open chute',()=>{
  assert.ok(braking.players[0].speed<neutral.players[0].speed);
  advance(neutral,{},960);advance(braking,{down:true},960);
  near(neutral.players[0].speed,21);
- near(braking.players[0].speed,21-(21-6)/4);
+ near(braking.players[0].speed*3.6,50,.01);
  near(braking.players[0].vy,-(6.2-(6.2-4.2)/4));
 });
 test('W completes a forward flip and canopy tension levels the car',()=>{
@@ -158,4 +158,19 @@ test('both braking and coasting travel twice the previous distance',()=>{
   advance(s,{down},1200);
   near(p.z,2*6/(down?4.6:2.1),.001);
  }
+});
+
+test('holding S during a steady glide slows gradually to 50 km/h and releasing recovers speed',()=>{
+ const s=launch(true),p=s.players[0];
+ advance(s,{},900);
+ near(p.speed*3.6,75.6,.01);
+ for(let i=1;i<=840;i++){
+  const last=p.speed;
+  advance(s,{down:true});
+  assert.ok(p.speed<=last+1e-7&&last-p.speed<=1.8*C.STEP);
+  if(i===180)assert.ok(p.speed*3.6>67&&p.speed*3.6<71);
+ }
+ near(p.speed*3.6,50,.02);
+ advance(s,{},480);
+ near(p.speed*3.6,75.6,.02);
 });

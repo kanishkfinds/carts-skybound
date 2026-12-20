@@ -27,7 +27,7 @@ const roadY=t=>baseHeight+rise(t);
 const padAt=(x,z)=>RINGS.find(r=>Math.hypot(x,z)<=r.r);
 function makeRacer(i,name=NAMES[i],bot=i>0) {
  const dir=i%2?-1:1;
- return {id:i,name,bot,color:COLORS[i],total:0,history:[],dir,run:0,x:dir*(i<2?-3:3),y:roadY(0),z:-dir*(GAP+END),heading:dir===1?0:Math.PI,vx:0,vz:0,vy:0,speed:0,flip:0,flipRate:0,pitch:Math.atan(slope(0)),roll:0,steer:0,spin:0,armed:false,inflate:0,compression:0,springSpeed:0,chute:false,stage:'ramp',points:0,settled:0,launch:0,hit:0};
+ return {id:i,name,bot,color:COLORS[i],total:0,history:[],dir,run:0,x:dir*(i<2?-3:3),y:roadY(0),z:-dir*(GAP+END),heading:dir===1?0:Math.PI,vx:0,vz:0,vy:0,speed:0,flip:0,flipRate:0,pitch:Math.atan(slope(0)),roll:0,steer:0,spin:0,armed:false,airBrake:0,inflate:0,compression:0,springSpeed:0,chute:false,stage:'ramp',points:0,settled:0,launch:0,hit:0};
 }
 function create(mode='ffa',rounds=5,names=NAMES,bots=[false,true,true,true]){
  return {mode,rounds,round:1,phase:'countdown',timer:3,time:0,wind:.1,players:Array.from({length:mode==='duel'?2:4},(_,i)=>({...makeRacer(i,names[i]||NAMES[i],bots[i]??true),color:COLORS[mode==='team'?i%2:i]})),finishDelay:0};
@@ -119,7 +119,9 @@ function fly(p,input,dt,wind){
  if(p.chute)p.inflate=Math.min(1,p.inflate+dt/OPEN_TIME);
  const lift=smooth(p.inflate);
  const command=Number(!!input.up)-Number(p.chute&&!!input.down);
- // Quarter-strength flare under canopy. Wheel brakes use input.down directly.
+ // Ramp the requested speed down over four seconds. Keep the normal
+ // canopy drag and steering response independent of the brake pedal.
+ p.airBrake=clamp(p.airBrake+(command<0?dt/4:-dt*2),0,1);
  const trim=command<0?command*.25:command;
  const free=1-lift;
  const vx=p.vx,vy=p.vy,vz=p.vz;
@@ -136,7 +138,7 @@ function fly(p,input,dt,wind){
  p.vz-=vz*drag*free*dt;
  p.vy-=(GRAV+vy*drag+(air?1.15*trim:0))*free*dt;
  if(lift>0){
-  const v=21+trim*(trim<0?15:9);
+  const v=trim>0?30:21-(21-50/3.6)*p.airBrake;
   const sink=6.2+trim*(trim<0?2:.9)+.56*p.steer*p.steer;
   p.vx=approach(p.vx,Math.sin(p.heading)*v+wind,dt*2.25*lift);
   p.vz=approach(p.vz,Math.cos(p.heading)*v,dt*2.25*lift);
