@@ -29,7 +29,7 @@ function makeRacer(i,name=NAMES[i],bot=i>0) {
  const dir=i%2?-1:1;
  return {id:i,name,bot,color:COLORS[i],total:0,history:[],dir,run:0,x:dir*(i<2?-3:3),y:roadY(0),z:-dir*(GAP+END),heading:dir===1?0:Math.PI,vx:0,vz:0,vy:0,speed:0,flip:0,flipRate:0,pitch:Math.atan(slope(0)),roll:0,steer:0,spin:0,armed:false,airBrake:0,inflate:0,compression:0,springSpeed:0,chute:false,stage:'ramp',points:0,settled:0,launch:0,hit:0};
 }
-// Only the host (or solo simulation) draws wind, once per attempt.
+// Only the server (or solo simulation) draws wind, once per attempt.
 function crosswind(random=Math.random){
  const direction=random()<.5?-1:1;
  return direction*(6+Math.floor(random()*11))/100;
@@ -251,7 +251,7 @@ function standings(s){
  return rows.sort((a,b)=>b.total-a.total);
 }
 // Draw interpolated poses without feeding visual smoothing back into scoring.
-// The host retains one physics step. Guests buffer a few host snapshots to
+// Solo retains one physics step. Online clients buffer server snapshots to
 // cover network jitter, then play through them at nearly real-time speed.
 const poseFields=['run','x','y','z','speed','pitch','roll','spin','steer','inflate','launch','compression'];
 function motion(){

@@ -266,7 +266,7 @@ try{
  window.Arena.draw(null,0,0,false,performance.now()/1000);
  if(shaderError)throw Error('Could not compile the arena shaders on this device.');
  await import('./effects.js?v=5');
- await import('./app.js?v=9');
+ await import('./app.js?v=10');
  loading.hidden=true;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loading.hidden=false;loading.textContent='Graphics interrupted. Restoring the arena…'});
  canvas.addEventListener('webglcontextrestored',()=>location.reload());

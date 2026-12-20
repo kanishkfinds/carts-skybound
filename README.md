@@ -13,13 +13,13 @@ Use a modern browser with WebGL 2. The game loads modules and binary assets over
 ```sh
 python3 -m http.server 8080 --directory dist
 ```
-Then open http://localhost:8080. For real peer-to-peer rooms, use an HTTPS deployment (or localhost).
+Then open http://localhost:8080. See Development and verification for local online play.
 
 ## Performance
 
 Start with **Auto** in the top bar. It adjusts resolution, shadows, water reflections and model detail to keep the frame rate steady. Select **Fast** for the lowest rendering cost or **High** for full detail. The browser remembers the setting.
 
-Physics runs at 120 steps per simulated second. The camera follows the car relative to its position, and multiplayer guests see movement interpolated between host updates. Keep the host tab in the foreground.
+Physics runs at 120 steps per simulated second. The camera follows the car and online clients interpolate server updates.
 
 ## Sound and speed effects
 
@@ -58,46 +58,75 @@ Cars can knock opponents out of scoring zones. Each attempt lasts up to 42 secon
 
 **Free-for-all:** four individual drivers. **Team battle:** teal (slots 1 + 3) versus amber (slots 2 + 4); combined points decide the winner.
 
-## Multiplayer
+## Online play
 
-One four-character code works for the whole room. **Free-for-all** and **Teams** support a host and up to three friends. **Duel** supports a host and one friend.
+Each room has two human seats. **Duel** is 1v1. In **Teams** each person has a bot teammate. **Free-for-all** adds two independent bots. The creator selects the mode and 3, 5 or 7 attempts.
 
-1. The host chooses the game mode and number of attempts, opens **Multiplayer Room** and selects **Create Room**.
-2. Use **Copy** or **Copy Invite Link** and send the same code or link to everyone. Keep the host tab open and active.
-3. Guests open the link, check their name and press **Join**. They can also open **Multiplayer Room** on the game page and enter the code manually. The host’s game mode applies automatically.
-4. Check the roster and select **Start Match** once at least one friend has joined. Empty seats in four-player modes become bots. In Teams, the roster shows each driver’s team.
+1. Choose **Multiplayer Room** and **Create Room**. Send **Copy Link** to a friend, or give them the four-character code. If clipboard access fails, copy the selected text manually. Anyone with the code can take the open seat.
+2. Open the invite and choose **Join**, or enter the code in Multiplayer Room. Both players choose **Ready to Play**. The same server countdown starts for both.
+3. Both players can vote for a rematch after results. Leave deliberately with the lobby button or Esc. A dropped connection pauses play. Keep the same tab open or reload it to reclaim the seat within 45 seconds of server detection. Closing the tab can lose the session.
 
-If a friend leaves before launch, their seat reopens. During a four-player match a bot takes over a disconnected driver’s seat. Leaving a duel ends it. The host can start a rematch. Closing the host tab ends the session.
+## Deploy the multiplayer server
 
-For local testing, check **Same browser only** before creating the room. Open the resulting link in other tabs in the same browser profile. For manual code entry, check the same box in those tabs. Local rooms use BroadcastChannel and cannot accept guests on other devices.
+GitHub Pages serves the static game. A separate, single Node.js instance runs matches. An empty `dist/config.js` URL disables online rooms and leaves bot play available. The server imports the same `dist/engine.js` as the game. **Deploy from the repository root** so both files exist.
 
-Online rooms use the bundled PeerJS client, PeerJS Cloud signaling and WebRTC. Anyone with the short code can join an open seat, so share privately. Direct connections can expose network addresses to other players. Some networks block peer connections. The host runs physics and scoring.
+### Render
 
-## Deploy to GitHub Pages
+1. Sign in to Render, choose **New → Blueprint**, connect this repository on `main` and select the root `render.yaml`. Review the free web service and deploy. Alternatively use [Deploy to Render](https://render.com/deploy?repo=https://github.com/kanishkfinds/carts-skybound).
+2. For manual setup choose a Node web service, leave Root Directory blank, build with `cd server && npm ci --omit=dev`, start with `cd server && npm start`, and set Health Check Path to `/health`. Use Node 22 or newer. Keep one instance. Set `ALLOWED_ORIGINS=https://kanishkfinds.github.io`. Let the host supply PORT.
+3. Copy the public HTTPS address from the dashboard. Append `/health` in a browser and expect `{"ok":true,"protocol":1}`. Continue with the frontend steps below.
 
-1. Create a GitHub repository for your personal project.
-2. Extract this source ZIP and push the project files to the repo's default branch, usually `main`.
-3. In the repository, go to Settings → Pages → Build and deployment → Source → **GitHub Actions**.
-4. The included workflow uploads the `dist/` folder as a Pages artifact on pushes to `main`. If your branch is named differently, update the workflow trigger or run the workflow manually.
-5. Open your published Pages URL. No build step, environment keys, or paid server is required.
+[Render Free](https://render.com/docs/free) can sleep after 15 idle minutes and take about a minute to wake. Open the health endpoint before sharing a code. Free instance hours are shared across the workspace (750/month), and bandwidth and build quotas also apply. A sleep, redeploy or process restart drops all rooms. Avoid deploying during a match.
 
-Alternative: copy everything inside `dist/` to the repository root, then use the Pages “Deploy from a branch” option and root folder.
+### Railway alternative
+
+Create a project from this GitHub repository, leaving the repository root as the build context. Use the root Dockerfile and its default command. Set ALLOWED_ORIGINS as above, use one replica, set the health check to /health and generate a public domain in Networking. Use the injected PORT. Verify the HTTPS health URL. Check [Railway pricing](https://railway.com/pricing) before enabling the service as compute and traffic can incur charges.
+
+### Connect GitHub Pages
+
+1. Edit [dist/config.js](https://github.com/kanishkfinds/carts-skybound/edit/main/dist/config.js). Set `window.CARTS_SERVER_URL = "https://YOUR-SERVICE.onrender.com";` using your actual service origin. Omit /health and paths. This is public configuration. Never put credentials here.
+2. Commit to main. Under GitHub **Settings → Pages** use **GitHub Actions**. Wait for [Deploy game to GitHub Pages](https://github.com/kanishkfinds/carts-skybound/actions) to finish. It checks the frontend and publishes only dist. Hard-refresh [the game](https://kanishkfinds.github.io/carts-skybound/) and verify [the published config](https://kanishkfinds.github.io/carts-skybound/config.js).
+3. If using a custom domain or fork, change ALLOWED_ORIGINS to the exact browser origin (scheme, host and optional port, no repository path). Separate multiple origins with commas. Both polling and socket admission check this list. Use a TLS-terminating host that forwards upgrades and HTTP GET/POST on /socket.io/. Production pages require HTTPS and use secure WebSockets automatically. Do not cache socket requests.
+4. From the game page, use the browser console to run `await fetch(window.CARTS_SERVER_URL + '/health').then(r => r.json())`. A CORS error usually means the origin differs from the deployed allowlist. Check the Network tab for successful polling requests and a 101 upgrade when supported. If upgrades are blocked, polling should continue.
+5. Test a Duel with a friend in another country. Use different networks, such as Wi-Fi and mobile data. Verify names, countdown, wind, steering, chute and final scores on both screens. Try disabling one device’s network briefly and restoring it. Verify pause and recovery, vote for a rematch, then leave. A third browser should get a full-room message. Local tests alone do not establish international connectivity.
+
+## Development and verification
+
+Use Node 22+ from the repository root.
+
+```sh
+npm ci --prefix server
+node --test tests/*.cjs tests/*.mjs
+npm test --prefix server
+ALLOWED_ORIGINS=http://localhost:8080 PORT=3000 node server/index.js
+```
+
+Run the static server from Quick start in a second terminal. For local play only, set the URL in dist/config.js to http://localhost:3000 and open http://localhost:8080. Restore the production URL before committing. Alternatively copy server/.env.example to server/.env, adjust it and use `node --env-file=server/.env server/index.js`. Set PROXY_HOPS only for a known trusted forwarding chain. The default uses the socket IP and may share rate limits across users behind a proxy.
+
+The backend tests use real polling and WebSocket connections on ephemeral ports. The optional browser test uses separate Chromium contexts, a stub 3D renderer and real UI, client and server code. It blocks WebSocket for the second browser, interrupts the first connection and shortens the match by advancing the in-memory server to the final intermission.
+
+```sh
+cd server
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node test/browser.cjs
+```
 
 ## Architecture
+
+- The server owns seats, wind, countdown, bots, physics, collisions, points and results. Only the server advances an online match. Clients send five control bits with round and match numbers on changes and every 120 ms while playing. Inputs expire after 650 ms. The server runs 120 physics steps per simulated second, sends about 20 snapshots per second and guarantees phase updates over the active connection. Clients interpolate poses and discard stale sequences.
+- Rooms live in one process with no database. A random per-seat token stays in session storage and is never included in invitations. The server limits packets to 4 KiB, handles up to 80 recognized events per socket per second, allows 120 connection attempts and 60 admissions per IP per minute, and caps rooms at 100. Empty seats expire after disconnect grace. Waiting and completed rooms expire after 10 idle minutes. These are small-project safeguards. Room codes are invitations, not account authentication.
+- Reuse `dist/multiplayer.js` by loading the bundled Socket.IO client first and calling `MatchNetwork.connect({url,key,request,onStatus,onLobby,onSnapshot,onEnd})` with a distinct storage key per game. Requests use create (name, mode, rounds), join (name, code) or resume (stored session). The returned controller exposes ready(), input(round, buttons, changed), close() and transport. Adapt the simulation and input mapping on the server for a different game.
 
 - `dist/index.html` — game layout, setup, multiplayer rooms, HUD and touch controls.
 - `dist/style.css` — responsive interface.
 - `dist/engine.js` — simulation, arena configuration, bot AI, collision, round scoring and team logic.
 - `dist/render.js` — GPU setup, model and texture loading, camera, animation and canopy.
 - `dist/models.js`, `dist/course.js`, `dist/sky.js` — Strada model decoding, alpine environment, ramp surfaces and scoring markings.
-- `dist/duel.js` — PeerJS signaling, admission, disconnect handling and message routing for all room sizes.
-- `dist/app.js` — input, sound, HUD and multiplayer transport.
-- `tests/` — simulation, scoring, asset geometry and room controller tests. Room tests use an in-memory transport. Test connectivity from two devices on the deployed URL before relying on a specific network.
-
-Run `node --test tests/*.cjs tests/*.mjs` with Node 22.18 or later. The included Pages workflow runs these tests before deployment.
+- `dist/app.js` — input, sound, HUD and multiplayer UI.
 
 ## Credits
 
 The [reference video](https://youtu.be/G8TPQPtq8d8) inspired the driving, gliding and precision landing mechanics. CARTS has its own course, physics and scoring implementation.
 
-[Strada by Leonxlnx](https://github.com/Leonxlnx/Strada) supplies the Corsa 6S with both geometry variants, three spans of the viaduct fitted to each launch ramp, terrain survey, clouds, snow peaks, rock, forest cover, water waves and pavement textures. The chute carries over from CARTS. The road markings and scoring zones are drawn by the game. See `dist/assets/strada/ATTRIBUTION.txt` and `STRADA-LICENSE.txt` for resources, adaptations and credits. Three.js and [PeerJS](https://peerjs.com/) ship locally with MIT notices in `dist/vendor`. Keep those notices with redistributed copies.
+[Strada by Leonxlnx](https://github.com/Leonxlnx/Strada) supplies the Corsa 6S with both geometry variants, three spans of the viaduct fitted to each launch ramp, terrain survey, clouds, snow peaks, rock, forest cover, water waves and pavement textures. The chute carries over from CARTS. The road markings and scoring zones are drawn by the game. See `dist/assets/strada/ATTRIBUTION.txt` and `STRADA-LICENSE.txt` for resources, adaptations and credits. Three.js and [Socket.IO](https://socket.io/) ship locally with MIT notices in `dist/vendor`. Keep those notices with redistributed copies.

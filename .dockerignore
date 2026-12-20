@@ -1,0 +1,8 @@
+*
+!server/
+server/*
+!server/index.js
+!server/package*.json
+!dist/
+dist/*
+!dist/engine.js

@@ -200,8 +200,6 @@ body.playing{overflow:hidden;touch-action:none}
 .duel-modal .code-row button{margin:0}
 .duel-modal .code-row input{letter-spacing:.12em;font-size:22px}
 .duel-modal .status{margin-top:10px;font-size:13px}
-.local-option{display:flex;align-items:center;gap:8px;margin-top:12px;color:#b2c9ca;font-size:12px}
-#sameBrowser{width:17px;height:17px;margin:0;accent-color:var(--mint)}
 .seats{margin-top:12px;display:grid;gap:4px}
 .seats div{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#142d34;border-radius:5px;padding:7px 10px;font-size:14px}
 .seats b{overflow-wrap:anywhere}
@@ -211,3 +209,4 @@ body.playing{overflow:hidden;touch-action:none}
 #startDuel:disabled{opacity:.55}
 @media(max-width:420px){.duel-modal{padding:14px}.duel-modal h2{font-size:20px}.duel-modal .code-row input{font-size:18px}.seats div{font-size:12px}}
 #createDuel[hidden]+#joinForm #joinDuel{background:var(--mint);color:#08201d}
+#netStatus{position:fixed;top:35%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;background:#10272ef5;color:#ffd693;z-index:14;padding:14px 18px;border-radius:8px;pointer-events:none;font-weight:750}
