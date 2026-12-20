@@ -5,7 +5,7 @@
  const normalize=text=>String(text).trim().toUpperCase().replace(/[\s-]/g,'');
  const valid=text=>text.length===6&&[...text].every(c=>alphabet.includes(c));
  const generate=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>alphabet[n%32]).join('');
- const prefix='carts-skybound-v3-';
+ const prefix='carts-skybound-v4-';
  const errors={
   'peer-unavailable':'Room not found. Check the code and ask the host to keep the room open.',
   'unavailable-id':'That code is busy. Create another room.',
@@ -30,7 +30,7 @@
   function send(message){
    if(!closed&&link?.open){
     // Avoid building a queue of old frames on congested connections.
-    if(['state','input'].includes(message.type)&&link.dataChannel?.bufferedAmount>65536)return;
+    if(message.type==='state'&&link.dataChannel?.bufferedAmount>16384)return;
     link.send(message);
    }
   }

@@ -5,7 +5,7 @@ const inputs=[{},{},{},{}];const own={up:false,down:false,left:false,right:false
 const safeName=v=>String(v||'Driver').trim().slice(0,16)||'Driver';
 const toast=s=>{$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2800)};
 const status=s=>$('roomStatus').textContent=s;
-const send=(channel,msg)=>{if(channel?.readyState==='open')try{channel.send(JSON.stringify(msg))}catch(e){}};
+const send=(channel,msg)=>{if(channel?.readyState==='open'&&!(msg.type==='state'&&channel.bufferedAmount>16384))try{channel.send(JSON.stringify(msg))}catch(e){}};
 function syncMode(){
  const two=mode==='duel';
  $('drivers').textContent=two?'2 DRIVERS':'4 DRIVERS';
@@ -21,17 +21,22 @@ $('overview').onclick=()=>{
  Arena.snap=true;
 };
 const show=(id,v=true)=>$(id).hidden=!v;
-function resetKeys(){for(const key of Object.keys(own))own[key]=false}
+let queuedChute=false,scoreKey='';
+function press(key){
+ if(key==='chute'&&!own.chute)queuedChute=true;
+ own[key]=true;
+}
+function resetKeys(){queuedChute=false;for(const key of Object.keys(own))own[key]=false}
 const mapping={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'chute'};
 document.addEventListener('keydown',e=>{
  if(!playing||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
- if(mapping[e.code]){e.preventDefault();own[mapping[e.code]]=true}
+ if(mapping[e.code]){e.preventDefault();press(mapping[e.code])}
  if(e.code==='KeyC'&&!e.repeat){cam=1-cam;Arena.snap=true}
  if(e.code==='Escape'){e.preventDefault();leaveMatch()}
 });
 document.addEventListener('keyup',e=>{if(mapping[e.code])own[mapping[e.code]]=false});
 window.addEventListener('blur',resetKeys);
-document.querySelectorAll('[data-key]').forEach(b=>{const key=b.dataset.key; b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);own[key]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>own[key]=false});
+document.querySelectorAll('[data-key]').forEach(b=>{const key=b.dataset.key; b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>own[key]=false});
 function initAudio(){if(!audioOn)return;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();if(!osc){osc=audioCtx.createOscillator();engineGain=audioCtx.createGain();osc.type='triangle';osc.frequency.value=60;engineGain.gain.value=0;osc.connect(engineGain);engineGain.connect(audioCtx.destination);osc.start()}}catch(e){}}
 function beep(freq=540,dur=.13){if(!audioOn||!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.075,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
 $('soundBtn').onclick=()=>{audioOn=!audioOn;$('soundBtn').textContent=audioOn?'♫':'×';$('soundBtn').setAttribute('aria-label',audioOn?'Mute sound':'Enable sound');if(audioOn)initAudio();toast(audioOn?'Sound on':'Sound off')};
@@ -101,7 +106,10 @@ $('practice').onclick=()=>{closeNetwork();me=0;role='solo';startMatch();};
 $('camera').onclick=()=>{cam=1-cam;Arena.snap=true};
 $('exit').onclick=leaveMatch;$('backLobby').onclick=leaveMatch;
 $('rematch').onclick=()=>{if(role==='guest'||role==='localGuest')return;startMatch()};
-function enterGame(s){document.activeElement?.blur?.();show('duelRoom',false);acc=0;game=s;playing=true;show('room',false);show('results',false);show('lobby',false);show('hud');document.body.classList.add('playing');resetKeys();Arena.snap=true;cam=0;lastPhase='';lastStage='';initAudio()}
+function enterGame(s){document.activeElement?.blur?.();show('duelRoom',false);acc=0;game=s;playing=true;
+ frames=Carts.motion();lastTick=performance.now();lastButtons=-1;lastNet=lastHUD=0;scoreKey='';
+ for(let i=0;i<inputs.length;i++)inputs[i]={};
+ show('room',false);show('results',false);show('lobby',false);show('hud');document.body.classList.add('playing');resetKeys();Arena.snap=true;cam=0;lastPhase='';lastStage='';initAudio()}
 function startMatch(){
  const names=[safeName($('name').value),'Milo • BOT','Nova • BOT','Axel • BOT'],bots=[false,true,true,true];
  if(duel){
@@ -115,27 +123,36 @@ function startMatch(){
 function leaveMatch(){if(playing && role!=='solo' && !confirm('Leave the current multiplayer match?'))return;broadcast({type:'end'});closeNetwork();playing=false;game=null;me=0;show('results',false);show('room',false);show('hud',false);show('lobby');document.body.classList.remove('playing');Arena.snap=true;resetKeys()}
 function forfeit(reason){playing=false;game=null;show('results',false);show('hud',false);show('lobby');show('room',false);document.body.classList.remove('playing');closeNetwork();Arena.snap=true;toast(reason)}
 function renderHUD(){
+ const touch=window.matchMedia?.('(pointer: coarse), (max-width: 620px)').matches;
+ const throttle=touch?'DRIVE':'W',brake=touch?'BRAKE':'S';
+ const steer=touch?'◀ / ▶':'A / D',chute=touch?'CHUTE':'SPACE';
  if(!game)return;const p=game.players[me]||game.players[0];$('round').textContent=game.round+' / '+game.rounds;
  $('clock').textContent='00:'+Math.ceil(Math.max(0,game.timer)).toString().padStart(2,'0');
  $('wind').textContent='WIND '+Math.abs(game.wind).toFixed(1)+' m/s '+(game.wind*p.dir>=0?'→':'←');
  $('phaseText').textContent=game.phase==='countdown'?'GET READY':game.phase==='intermission'?'ATTEMPT COMPLETE':game.phase==='finished'?'MATCH COMPLETE':'IN PLAY';
- $('speed').textContent=Math.round(p.speed*3.6);$('speedFill').style.width=Math.min(100,p.speed/Carts.MAX*100)+'%';$('altitude').textContent=Math.max(0,Math.round(p.y-Carts.TOP))+' m';$('chute').textContent=p.chute?'DEPLOYED':p.stage==='landed'?'RELEASED':'STOWED';$('chute').style.color=p.chute?'#54e6bd':'';
+ $('speed').textContent=Math.round(p.speed*3.6);$('speedFill').style.width=Math.min(100,p.speed/Carts.MAX*100)+'%';$('altitude').textContent=Math.max(0,Math.round(p.y-Carts.TOP))+' m';$('chute').textContent=p.chute?(p.inflate<1?'OPENING':'DEPLOYED'):p.armed?'ARMED':p.stage==='landed'?'RELEASED':'STOWED';$('chute').style.color=p.chute?'#54e6bd':'';
+ const key=game.players.map(r=>r.total).join(',');
+ if(key!==scoreKey){
+ scoreKey=key;
  const scores=$('scores');scores.replaceChildren();for(const row of Carts.standings(game)){const div=document.createElement('div');div.className='scoreline';const dot=document.createElement('i');dot.style.background=row.color;const name=document.createElement('span');name.textContent=row.name+(row.ids.includes(me)?' · YOU':'');const score=document.createElement('b');score.textContent=row.total;div.append(dot,name,score);scores.append(div)}
+ }
  let title='',sub='',kicker='',big='',msg='';const pad=Carts.padAt(p.x,p.z);
- if(game.phase==='countdown'){kicker='PREPARE TO LAUNCH';big=Math.ceil(game.timer)||'GO';msg='Hold W when the countdown ends'}
+ if(game.phase==='countdown'){kicker='PREPARE TO LAUNCH';big=Math.ceil(game.timer)||'GO';msg='Hold '+throttle+' when the countdown ends'}
  else if(game.phase==='intermission'){kicker='ATTEMPT '+game.round+' / '+game.rounds;big='+'+p.points+' PTS';msg=(game.round===game.rounds?'Results in ':'Next attempt in ')+Math.ceil(game.timer)+'s';}
  else if(game.phase==='active'){
-  if(p.stage==='ramp'){title='Drive off the ramp';sub='Hold W / ↑ to build speed'}
-  if(p.stage==='air'&&!p.chute){title='Deploy your parachute';sub='SPACE · open canopy';}
-  if(p.stage==='air'&&p.chute){const dist=Math.hypot(p.x,p.z);
+  if(p.stage==='ramp'){title=Math.ceil(Carts.END-p.run)+' m to launch';sub=p.armed?'Armed · release '+throttle+' at launch':'Hold '+throttle+' to build speed'}
+  if(p.stage==='air'&&!p.chute){title=p.armed?'Chute armed':p.vy>0?'Takeoff':'Free fall';sub=p.armed?'Opens at the top of the arc':p.vy>0?'Release '+throttle+' · tap '+chute:chute+' · open parachute';}
+  if(p.chute&&p.inflate<1){title='Parachute opening';sub='Release '+throttle+' · '+steer+' to steer'}
+  if(p.stage==='air'&&p.inflate===1){const dist=Math.hypot(p.x,p.z);
    const remain=Math.max(0,p.y-Carts.TOP);
    title=pad?'Above ring '+pad.score:Math.round(dist)+' m to center';
    const beyond=p.x*p.vx+p.z*p.vz>0;
-   sub=beyond&&dist>6?'Turn toward the center':dist<remain*2.9+6?'Hold S to slow down':dist>remain*3.6+10?'Hold W to extend glide':'Coast · A / D to steer';}
+   sub=beyond&&dist>6?'Turn toward the center':dist<remain*2.9+6?'Hold '+brake+' to slow down':dist>remain*3.6+10?'Hold '+throttle+' to extend glide':'Coast · '+steer+' to steer';}
   if(p.stage==='landed'){title='+'+p.points+(p.points===1?' point':' points')+' · hold your ring';sub='Watch for cars landing near you';}
   if(p.stage==='fall'){title='Off the target';sub='No points this attempt'}
   if(p.stage==='out'){title=p.crash?'Hard landing':'Missed the target';sub='0 points · waiting for other drivers'}
  }
+ $('targetHint').classList.toggle('runup',p.stage==='ramp');
  $('centerKicker').textContent=kicker;$('centerText').textContent=big;$('centerSub').textContent=msg;show('centerMsg',Boolean(big));show('targetHint',Boolean(title));$('hintTitle').textContent=title;$('hintSub').textContent=sub;
  if(lastPhase!==game.phase){if(game.phase==='active')beep(740,.22);if(game.phase==='intermission')beep(430+p.points*90,.25);lastPhase=game.phase}
  if(lastStage!==p.stage){if(p.stage==='air')beep(380);if(p.stage==='landed')beep(870);if(p.stage==='out')beep(130,.25);lastStage=p.stage}
@@ -150,7 +167,7 @@ function drawMap(){
  const circle=(a,b,r,color)=>{ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()};
  ctx.fillStyle='#0d2732';ctx.fillRect(0,0,w,h);
  ctx.fillStyle='#637982';
- for(const sign of [-1,1])ctx.fillRect(x(-7*dir),y(sign*Carts.GAP),14*zoom,-sign*dir*zoom*Carts.END);
+ for(const sign of [-1,1])ctx.fillRect(x(-Carts.HALF_WIDTH*dir),y(sign*Carts.GAP),2*Carts.HALF_WIDTH*zoom,-sign*dir*zoom*Carts.END);
  for(const ring of [...Carts.RINGS].reverse())circle(x(0),y(0),ring.r*zoom,ring.color);
  $('mapScale').textContent='▲ '+(dir===1?'N':'S');
  for(const p of game.players){
@@ -162,6 +179,8 @@ function drawMap(){
 }
 function results(){const rows=Carts.standings(game),tie=rows.length>1&&rows[0].total===rows[1].total,win=rows[0].ids.includes(me);$('winner').textContent=tie?'Dead heat!':win?'You win!':rows[0].name+' wins';$('winnerSub').textContent=rows[0].total+' points after '+game.rounds+' attempts';$('resultList').replaceChildren();for(const row of rows){const d=document.createElement('div');d.className='resultrow';const i=document.createElement('i');i.style.background=row.color;const name=document.createElement('span');name.textContent=row.name;const detail=document.createElement('small');detail.textContent=row.ids.map(id=>game.players[id].history.join(' · ')).join(' / ');const score=document.createElement('strong');score.textContent=row.total;d.append(i,name,detail,score);$('resultList').append(d)}$('rematch').disabled=role==='guest'||role==='localGuest';$('rematch').textContent=$('rematch').disabled?'WAITING FOR HOST':'PLAY AGAIN';show('results');beep(win?830:320,.4)}
 // Direct peer-to-peer signaling. Offers and answers contain ICE candidates, no backend required.
+// Peers must use the same course coordinates and pose fields.
+const wireVersion=4;
 const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 function encode(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))}
 function decode(str){return JSON.parse(decodeURIComponent(escape(atob(str.trim()))))}
@@ -180,12 +199,16 @@ function switchTab(tab){if(!playing)closeNetwork();role=tab==='host'?'host':tab=
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 function onHostMessage(id,msg){
  if(msg.type==='hello'){let p=peers.get(id);if(p){p.name=safeName(msg.name);renderRoster();status(p.name+' joined.');}}
- if(msg.type==='input'&&playing&&game){inputs[id]={};for(const k of Object.keys(own))inputs[id][k]=!!msg.input?.[k]}
+ if(msg.type==='input'&&playing&&game){const p=game.players[id];
+  if(!p)return;
+  // Retain a short press if both packets arrive between host steps.
+  if(msg.input?.chute&&(p.stage==='air'||(p.stage==='ramp'&&p.run>=Carts.END-15)))p.armed=true;
+  for(const k of Object.keys(own))inputs[id][k]=!!msg.input?.[k]}
 }
 function handleGuestMessage(msg){
  if(msg.type==='welcome'){me=msg.id;status('Connected! You are player '+(me+1)+'. Waiting for the host.');}
  if(msg.type==='start'){enterGame(msg.state)}
- if(msg.type==='state'&&game){if(msg.state.phase!=='finished'&&game.phase==='finished')show('results',false);game=msg.state;}
+ if(msg.type==='state'&&game){if(msg.state.phase!=='finished'&&game.phase==='finished')show('results',false);game=msg.state;frames.push(game);}
  if(msg.type==='end')forfeit('The host ended the session.')
 }
 function bindHostChannel(id,pc,ch){
@@ -197,16 +220,16 @@ $('makeOffer').onclick=async()=>{
  if(pending){status('There is already an invite awaiting a response.');return;}
  let id=[1,2,3].find(i=>!peers.has(i));if(!id){status('All friend slots are full.');return}
  if(!window.RTCPeerConnection){status('WebRTC is unavailable in this browser. Try same-browser mode.');return}
- $('makeOffer').disabled=true;status('Generating invite…');try{role='host';const pc=new RTCPeerConnection(rtcConfig),ch=pc.createDataChannel('carts',{ordered:true});pending={id,pc,ch};bindHostChannel(id,pc,ch);await pc.setLocalDescription(await pc.createOffer());await iceComplete(pc);if(pending?.pc!==pc)return;$('offer').value=encode({type:'carts-offer',id,description:pc.localDescription.toJSON()});status('Copy this invitation and send it to one friend.');renderRoster()}catch(e){pending?.pc.close();pending=null;$('makeOffer').disabled=false;status('Could not create invite: '+e.message)}
+ $('makeOffer').disabled=true;status('Generating invite…');try{role='host';const pc=new RTCPeerConnection(rtcConfig),ch=pc.createDataChannel('carts',{ordered:true});pending={id,pc,ch};bindHostChannel(id,pc,ch);await pc.setLocalDescription(await pc.createOffer());await iceComplete(pc);if(pending?.pc!==pc)return;$('offer').value=encode({type:'carts-offer',version:wireVersion,id,description:pc.localDescription.toJSON()});status('Copy this invitation and send it to one friend.');renderRoster()}catch(e){pending?.pc.close();pending=null;$('makeOffer').disabled=false;status('Could not create invite: '+e.message)}
 };
-$('answerOffer').onclick=async()=>{try{const invite=decode($('inviteInput').value);if(invite.type!=='carts-offer')throw Error('Not a CARTS invite');guestPC?.close();role='guest';let pc=guestPC=new RTCPeerConnection(rtcConfig);me=invite.id;pc.ondatachannel=e=>{guestChannel=e.channel;guestChannel.onopen=()=>{send(guestChannel,{type:'hello',name:safeName($('name').value)});status('Connected. Waiting for the host.');};guestChannel.onmessage=e=>{try{handleGuestMessage(JSON.parse(e.data))}catch(err){}};guestChannel.onclose=()=>{if(playing&&role==='guest')forfeit('Connection to host lost.');else status('Disconnected from the host.')}};status('Preparing response…');await pc.setRemoteDescription(invite.description);await pc.setLocalDescription(await pc.createAnswer());await iceComplete(pc);$('response').value=encode({type:'carts-answer',id:invite.id,description:pc.localDescription.toJSON()});status('Send this response to the host. Keep this tab open.')}catch(e){status('Could not read the invitation: '+e.message)}};
-$('acceptAnswer').onclick=async()=>{try{if(!pending)throw Error('Generate an invite first');const a=decode($('answerInput').value);if(a.type!=='carts-answer'||a.id!==pending.id)throw Error('Response does not match this invite');let pc=pending.pc;await pc.setRemoteDescription(a.description);status('Connecting… If this fails, both players may need a direct network route.');setTimeout(()=>{if(pending?.pc===pc){pending.pc.close();pending=null;$('makeOffer').disabled=false;renderRoster();status('Connection timed out. Try again or use same-browser mode.')}},20000)}catch(e){status('Could not connect: '+e.message)}};
+$('answerOffer').onclick=async()=>{try{const invite=decode($('inviteInput').value);if(invite.type!=='carts-offer')throw Error('Not a CARTS invite');if(invite.version!==wireVersion)throw Error('Different game versions. Refresh both tabs and create a new invite.');guestPC?.close();role='guest';let pc=guestPC=new RTCPeerConnection(rtcConfig);me=invite.id;pc.ondatachannel=e=>{guestChannel=e.channel;guestChannel.onopen=()=>{send(guestChannel,{type:'hello',name:safeName($('name').value)});status('Connected. Waiting for the host.');};guestChannel.onmessage=e=>{try{handleGuestMessage(JSON.parse(e.data))}catch(err){}};guestChannel.onclose=()=>{if(playing&&role==='guest')forfeit('Connection to host lost.');else status('Disconnected from the host.')}};status('Preparing response…');await pc.setRemoteDescription(invite.description);await pc.setLocalDescription(await pc.createAnswer());await iceComplete(pc);$('response').value=encode({type:'carts-answer',version:wireVersion,id:invite.id,description:pc.localDescription.toJSON()});status('Send this response to the host. Keep this tab open.')}catch(e){status('Could not read the invitation: '+e.message)}};
+$('acceptAnswer').onclick=async()=>{try{if(!pending)throw Error('Generate an invite first');const a=decode($('answerInput').value);if(a.type!=='carts-answer'||a.version!==wireVersion||a.id!==pending.id)throw Error('Response does not match this invite');let pc=pending.pc;await pc.setRemoteDescription(a.description);status('Connecting… If this fails, both players may need a direct network route.');setTimeout(()=>{if(pending?.pc===pc){pending.pc.close();pending=null;$('makeOffer').disabled=false;renderRoster();status('Connection timed out. Try again or use same-browser mode.')}},20000)}catch(e){status('Could not connect: '+e.message)}};
 async function copy(id){if(!$(id).value)return toast('No code to copy yet');try{await navigator.clipboard.writeText($(id).value);toast('Code copied')}catch(e){$(id).focus();$(id).select();toast('Select and copy the code manually')}}
 $('copyOffer').onclick=()=>copy('offer');$('copyResponse').onclick=()=>copy('response');$('hostStart').onclick=()=>{if(pending){pending.pc.close();pending=null;$('makeOffer').disabled=false}role='host';startMatch()};
 // BroadcastChannel alternative for local testing (same browser and origin).
 function localConnect(host){
  closeNetwork();let code=$('localCode').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');if(!code){status('Enter a room code');return}if(!window.BroadcastChannel){status('Same-browser rooms are not supported');return}
- localId=crypto.randomUUID?.()||String(Math.random());role=host?'localHost':'localGuest';localBC=new BroadcastChannel('carts-'+code);localBC.onmessage=e=>{
+ localId=crypto.randomUUID?.()||String(Math.random());role=host?'localHost':'localGuest';localBC=new BroadcastChannel('carts-v4-'+code);localBC.onmessage=e=>{
  const m=e.data;if(m.from===localId)return;
  if(role==='localHost'){
   if(m.type==='join'&&!playing){let old=localSlots.get(m.from);let slot=old?.slot||[1,2,3].find(i=>![...localSlots.values()].some(p=>p.slot===i));if(slot){localSlots.set(m.from,{slot,name:safeName(m.name)});localBC.postMessage({type:'welcome',from:localId,to:m.from,id:slot});renderRoster();status('Friend joined. Start when ready.')}else localBC.postMessage({type:'full',from:localId,to:m.from});}
@@ -222,13 +245,55 @@ function localConnect(host){
 }
 $('localHost').onclick=()=>localConnect(true);$('localJoin').onclick=()=>localConnect(false);$('localStart').onclick=()=>{if(role==='localHost')startMatch()};
 function broadcast(msg){if(duel){duel.send(msg);return}if(role==='host')for(const p of peers.values())send(p.ch,msg);if(role==='localHost'&&localBC)localBC.postMessage({...msg,from:localId});if(role==='localGuest'&&msg.type==='end'&&localBC)localBC.postMessage({type:'leave',from:localId})}
-let lastHUD=0;
-function tick(now){const dt=Math.min(.09,(now-lastTick)/1000);lastTick=now;if(playing&&game){if(role==='guest'||role==='localGuest'){if(now-lastNet>45){const msg={type:'input',input:{...own}};if(duel)duel.send(msg);else if(role==='guest')send(guestChannel,msg);else localBC?.postMessage({...msg,from:localId});lastNet=now;}}
- else {inputs[me]={...own};acc+=dt;while(acc>=1/60){Carts.step(game,inputs,1/60);acc-=1/60}if(role!=='solo'&&now-lastNet>60){broadcast({type:'state',state:game});lastNet=now}}
- if(now-lastHUD>50){renderHUD();lastHUD=now}
+let lastHUD=0,lastButtons=-1,frames=Carts.motion();
+function sendControls(now){
+ const chute=own.chute||queuedChute;
+ const buttons=own.up|(own.down<<1)|(own.left<<2)|(own.right<<3)|(chute<<4);
+ if(buttons===lastButtons&&now-lastNet<33)return;
+ const msg={type:'input',input:{...own,chute}};
+ if(duel)duel.send(msg);
+ else if(role==='guest')send(guestChannel,msg);
+ else localBC?.postMessage({...msg,from:localId});
+ queuedChute=false;lastNet=now;lastButtons=buttons;
+}
+function tick(now){
+ // Keep the simulation independent of display refresh, even across a slow
+ // render. Bound catch-up to 30 steps after a suspended tab resumes.
+ const dt=Carts.clamp((now-lastTick)/1000,0,.25);
+ lastTick=now;
+ let view=game;
+ if(playing&&game){
+  if(role==='guest'||role==='localGuest'){
+   sendControls(now);view=frames.play(game,dt);
+  }else{
+   const step=Carts.STEP;
+   acc+=dt;
+   if(acc>=step){
+    inputs[me]={...own,chute:own.chute||queuedChute};
+    queuedChute=false;
+    while(acc>=step){
+     if(acc<2*step)frames.save(game);
+     Carts.step(game,inputs,step);
+     acc-=step;
+    }
+    if(role!=='solo'&&now-lastNet>=33){
+     broadcast({type:'state',state:game});lastNet=now;
+    }
+   }
+   view=frames.sample(game,acc/step);
+  }
+  if(now-lastHUD>=40||lastPhase!==game.phase||lastStage!==game.players[me].stage){
+   renderHUD();lastHUD=now;
+  }
  }
- if(engineGain&&audioCtx){let p=game?.players[me];let active=audioOn&&playing&&p&&p.stage==='ramp'&&game.phase==='active';engineGain.gain.setTargetAtTime(active ? .026 : 0,audioCtx.currentTime,.15);osc.frequency.setTargetAtTime(40+(p?.speed||0)*2.5,audioCtx.currentTime,.08)}
- Arena.draw(game,me,cam,playing,now/1000);requestAnimationFrame(tick)}
+ if(engineGain&&audioCtx){
+  const p=game?.players[me],active=audioOn&&playing&&p?.stage==='ramp'&&game.phase==='active';
+  engineGain.gain.setTargetAtTime(active ? .026 : 0,audioCtx.currentTime,.15);
+  osc.frequency.setTargetAtTime(40+(p?.speed||0)*2.5,audioCtx.currentTime,.08);
+ }
+ Arena.draw(view,me,cam,playing,now/1000);
+ requestAnimationFrame(tick);
+}
 window.addEventListener('pagehide',()=>{if(duel){duel.send({type:'end'});closeNetwork()}});
 if(!Arena.available)toast('WebGL is disabled. Enable hardware acceleration for the 3D arena.');
 requestAnimationFrame(tick);

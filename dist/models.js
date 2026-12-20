@@ -83,7 +83,7 @@ function unpackIndices(deltas){
 }
 // Adapt Strada's 2896 m viaduct segment to the launch profile in local coordinates.
 // The paired pavement edges establish the centerline and deck height at 4 m stations.
-export function viaduct(buf,C){
+export function viaduct(buf,C,section=0,sections=1){
  const [n,count,slots]=new Uint32Array(buf,44,3);
  let off=60;
  const next=(Type,k)=>{let v=new Type(buf,off,k);off+=v.byteLength;return v};
@@ -96,12 +96,16 @@ export function viaduct(buf,C){
  for(let i=0;i<n;i++){
   const d=C.clamp((-pos[3*i+2]-44)/4,0,24),j=Math.min(23,Math.floor(d));
   const sample=a=>a[j]+(a[j+1]-a[j])*(d-j);
-  const x=(pos[3*i]-sample(center))*1.61,h=pos[3*i+1]-sample(level);
-  const t=d*4.5-8,kind=norm[4*i+3]&31;
-  pos[3*i]=x;pos[3*i+1]=C.roadY(t)+h*(h<0?1+1.95*C.clamp(-h/31,0,1):1)-.06;pos[3*i+2]=C.END+C.GAP-t;
+  const x=(pos[3*i]-sample(center))*1.61*C.HALF_WIDTH/7.16,h=pos[3*i+1]-sample(level);
+  const t=(section+d/24)*(C.END+C.APRON)/sections-C.APRON,kind=norm[4*i+3]&31;
+  const height=C.roadY(t);
+  // Stretch only the piers below the fascia down to the lake bed.
+  const scale=h<0?1+(height/32)*C.clamp((-h-4)/21,0,1):1;
+  pos[3*i]=x;pos[3*i+1]=height+h*scale-.06;pos[3*i+2]=C.END+C.GAP-t;
   uv[i*2]=(t+x)/8;uv[i*2+1]=(pos[3*i+1]+x*.37)/8;
   for(let k=0;k<3;k++)rgb[3*i+k]=Math.pow((kind===3?[162,152,141][k]:col[i*4+k])/255,2.2);
  }
+ g.userData.indexCounts=[...new Uint16Array(buf,56,2),count];
  g.setAttribute('uv',attr(uv,2));g.setAttribute('color',attr(rgb,3));g.computeVertexNormals();
  return g;
 }
@@ -116,7 +120,7 @@ export function mountains(buf){
   for(let j=0;j<cols;j++){
    const r=505+1.17*offsets[j]+90*Math.cos(a*2);
    const height=elevation[row*cols+j]/32;
-   positions.push(Math.sin(a)*r,Math.min(j*31-10,height*.76-5),Math.cos(a)*r);
+   positions.push(Math.sin(a)*r,Math.min(j*31-10,height*.76-5),Math.cos(a)*r*1.68);
    if(i&&j){const q=i*cols+j;idx.push(q-cols-1,q-cols,q-1,q-1,q-cols,q)}
   }
  }

@@ -41,6 +41,19 @@ test('rendered launch surfaces match physics on both sides with exactly one scor
  const ramps=scene.children.filter(o=>o.isGroup);assert.equal(ramps.length,2);
  for(const [i,group] of ramps.entries()){
   const road=group.children[1],v=road.geometry.attributes.position;
+  road.geometry.computeBoundingBox();
+  const box=road.geometry.boundingBox;
+  assert.equal(box.max.z-box.min.z-C.APRON,300);
+  assert.equal(box.max.x-box.min.x,2*C.HALF_WIDTH);
+  const spans=group.children.filter(x=>x.userData.station);
+  assert.equal(spans.length,3);
+  let end=C.END+C.GAP+C.APRON;
+  for(const span of spans){
+   check(span.geometry);
+   assert.ok(Math.abs(span.geometry.boundingBox.max.z-end)<.001);
+   end=span.geometry.boundingBox.min.z;
+  }
+  assert.equal(end,C.GAP);
   for(let j=0;j<v.count;j++){
    const p=new T.Vector3().fromBufferAttribute(v,j).applyMatrix4(road.matrixWorld);
    const t=C.END+C.GAP-Math.abs(p.z);

@@ -2,7 +2,7 @@
 
 **[▶ Play CARTS Skybound in your browser](https://kanishkfinds.github.io/carts-skybound/)**
 
-Launch a parachute-equipped car from opposing highland viaducts and land on one circular target above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all. Select **View arena** for an overhead look at both launch points.
+Launch a parachute-equipped car from one of two opposing 300 m ramps and land on one circular target above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all. Select **View arena** for an overhead look at both launch points.
 
 ## Quick start
 
@@ -13,17 +13,25 @@ python3 -m http.server 8080 --directory dist
 ```
 Then open http://localhost:8080. For real peer-to-peer rooms, use an HTTPS deployment (or localhost).
 
+## Performance
+
+Start with **Auto** in the top bar. It adjusts resolution, shadows, water reflections and model detail to keep the frame rate steady. Select **Fast** for the lowest rendering cost or **High** for full detail. The browser remembers the setting.
+
+Physics runs at 120 steps per simulated second. The camera follows the car relative to its position, and multiplayer guests see movement interpolated between host updates. Keep the host tab in the foreground.
+
 ## Controls
 
-- **W / ↑** — accelerate on the runway; glide faster in flight
-- **S / ↓** — brake on the runway; flare (slow glide and descent)
+- **W / ↑** — accelerate down the ramp or extend your glide
+- **S / ↓** — brake on the ramp, slow your glide or brake after landing
 - **A/D or ←/→** — steer
-- **Space** — deploy the single-use parachute after launch
+- **Space** — arm the parachute on ascent or open it during free fall
 - **C** — change between chase and tactical camera
 - **Esc** — return to lobby
 - Touch controls are available on phones and tablets.
 
-Hold W to the end of the ramp, then release W and tap Space just after launch. In light wind, approximately 0.2 seconds after takeoff is a useful starting point. Steer gently against the wind. For the last few metres, S reduces speed and limits the slide on landing.
+Hold **W** for the full run down the ramp. Release it when the car leaves the lip. Tap **Space** during the climb to open the chute at the top of the arc. You can also arm it in the final 15 m of the ramp. For a longer free fall, wait until the car starts descending before you tap. The canopy needs about 0.8 seconds to inflate. Opening too close to the target can cause a crash.
+
+Steer gently against the wind. Hold **S** on touchdown to shorten the slide. On a touch screen, use **Drive**, **Chute**, the steering arrows and **Brake**.
 
 The score uses the distance from the center of the target to the center of the car at the end of each attempt. If the center is precisely on a boundary, the inner ring wins.
 
@@ -52,7 +60,7 @@ Cars can knock opponents out of scoring zones. Each attempt lasts up to 42 secon
 
 Keep the host tab open and active. Leaving ends the room. Anyone with the code can take the second seat until the room fills. Create a new room if the wrong driver joins. **Practice vs bot** is available without a connection to a second driver.
 
-The bundled PeerJS 1.5.5 client uses the public PeerJS Cloud for signaling and its default ICE configuration. The host runs the simulation and sends match updates over WebRTC. The other driver sends steering, throttle, brake and parachute input. The signaling provider handles connection information, and direct peers may see each other's network addresses. Do not use sensitive information in player names. Cloud availability and network restrictions may prevent connections.
+The bundled PeerJS 1.5.5 client uses the public PeerJS Cloud for signaling and its default ICE configuration. The host runs the simulation and sends up to 30 match updates per second over WebRTC. The other driver sends steering, throttle, brake and parachute input. The signaling provider handles connection information, and direct peers may see each other's network addresses. Do not use sensitive information in player names. Cloud availability and network restrictions may prevent connections.
 
 ### Four-player modes across devices
 
@@ -96,4 +104,4 @@ Run `node --test tests/*.cjs tests/*.mjs` with Node 22.18 or later. The included
 
 The [reference video](https://youtu.be/G8TPQPtq8d8) inspired the driving, gliding and precision landing mechanics. CARTS has its own course, physics and scoring implementation.
 
-[Strada by Leonxlnx](https://github.com/Leonxlnx/Strada) supplies the Corsa 6S with both geometry variants, the viaduct segment fitted to each launch ramp, terrain survey, clouds, snow peaks, rock, forest cover, water waves and pavement textures. The chute carries over from CARTS. The road markings and scoring zones are drawn by the game. See `dist/assets/strada/ATTRIBUTION.txt` and `STRADA-LICENSE.txt` for resources, adaptations and credits. Three.js and [PeerJS](https://peerjs.com/) ship locally with MIT notices in `dist/vendor`. Keep those notices with redistributed copies.
+[Strada by Leonxlnx](https://github.com/Leonxlnx/Strada) supplies the Corsa 6S with both geometry variants, three spans of the viaduct fitted to each launch ramp, terrain survey, clouds, snow peaks, rock, forest cover, water waves and pavement textures. The chute carries over from CARTS. The road markings and scoring zones are drawn by the game. See `dist/assets/strada/ATTRIBUTION.txt` and `STRADA-LICENSE.txt` for resources, adaptations and credits. Three.js and [PeerJS](https://peerjs.com/) ship locally with MIT notices in `dist/vendor`. Keep those notices with redistributed copies.

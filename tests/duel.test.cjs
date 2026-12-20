@@ -90,3 +90,37 @@ test('duels last 3, 5 and 7 attempts, without computer drivers or hidden scores'
   for(const p of s.players){assert.equal(p.history.length,rounds);assert.ok(p.total>0&&!p.bot)}
  }
 });
+test('a guest tap between host frames survives the release packet and clears on rematch',async()=>{
+ const host=driver('Sam'),guest=driver('Kai');
+ host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
+ guest.join(host.ids.hostCode.value);await settle();host.ids.startDuel.onclick();await settle();
+ host.read("game.phase='active';inputs[1]={up:true};for(let i=0;i<990;i++)Carts.step(game,inputs,Carts.STEP)");
+ assert.equal(host.read('game.players[1].stage'),'air');
+ guest.read("press('chute');own.chute=false;sendControls(120);sendControls(128)");await settle();
+ assert.equal(host.read('inputs[1].chute'),false);
+ host.read('for(let i=0;i<130;i++)Carts.step(game,inputs,Carts.STEP)');
+ assert.equal(host.read('game.players[1].chute'),true);
+ host.ids.rematch.onclick();await settle();
+ assert.equal(host.read('game.players[1].armed'),false);
+ host.ids.exit.onclick();await settle();
+});
+test('variable frame times and 30, 60 and 144 Hz displays produce the same run and flight',()=>{
+ const run=pattern=>{
+  const d=driver('Test');
+  d.ids.practice.onclick();
+  return d.read(`
+   renderHUD=()=>{};Arena.draw=()=>{};lastTick=0;game.phase='active';
+   own.up=true;own.chute=true;
+   const pattern=${JSON.stringify(pattern)};
+   for(let i=0,t=0;t<11301;i++){
+    t=Math.min(11301,t+pattern[i%pattern.length]);tick(t);
+   }
+   game.players[0];
+  `);
+ };
+ const a=run([1000/60]);
+ assert.ok(a.chute&&a.launch>3);
+ for(const intervals of [[1000/30],[1000/144],[5,73,17,125,240,12,8]]){
+  assert.deepEqual(run(intervals),a);
+ }
+});

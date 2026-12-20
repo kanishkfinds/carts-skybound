@@ -62,3 +62,26 @@ body.playing{overflow:hidden;touch-action:none}
 .duel-players b:last-child{color:#f7a64b}
 .duel-modal .status{margin-top:16px;font-size:14px;line-height:1.5}
 @media(max-width:410px){.setup .mode{padding-inline:5px}.mode b{font-size:11px}.code-row input{font-size:19px;letter-spacing:.08em}.code-row .secondary{min-width:65px}.duel-modal{width:100%;min-width:0}}
+#graphics{width:auto;padding:0 11px;min-width:60px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:780;color:var(--mint)}@media(max-width:420px){.header-right{gap:4px}#graphics{min-width:45px;padding:0 5px;font-size:10px}.icon-button{width:32px;height:32px}.logo{font-size:29px}}
+
+@media(max-width:620px){
+ .playing .targethint.runup{bottom:auto;top:clamp(111px,15vh,146px)}
+ .playing .telemetryrow{font-size:9px}
+ .playing .scoreboard{min-width:102px;max-width:33vw;padding:6px}
+ .playing .scoreline{font-size:10px}
+ .playing .scoreline span{max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .playing .clock{left:46%}
+}
+@media(max-width:620px) and (max-height:740px){
+ .playing .hudbottom{bottom:78px}
+ .playing #map{width:77px;height:71px}
+ .playing .telemetry{padding:6px;width:110px}
+ .playing .telemetryrow{margin-top:5px}
+ .playing .speed strong{font-size:25px}
+ .playing .targethint{bottom:183px}
+}
+@media(pointer:coarse) and (min-width:621px) and (max-height:610px){
+ .playing .targethint{bottom:86px;padding:5px 10px}
+ .playing .touch{left:23%;right:23%}
+ .playing .touch button{padding:12px 5px}
+}

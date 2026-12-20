@@ -134,6 +134,8 @@ vec3 atmosphere(vec3 d){
   return c;
 }
 uniform sampler2D onda;
+uniform samplerCube backdrop;
+uniform bool quick;
 vec3 lake(vec3 d,vec3 camera){
   float t=-camera.y/min(-.0001,d.y);
   vec2 p=camera.xz+d.xz*t;
@@ -143,6 +145,17 @@ vec3 lake(vec3 d,vec3 camera){
   vec4 swell=texture2D(onda,p/48.-vec2(36.,83.)*epoch);
   vec2 chop=texture2D(onda,p/13.+vec2(55.,-122.)*epoch).ba-.5;
   vec4 gust=texture2D(fields,p*.00352-vec2(7.,18.)*epoch);
+  if(quick){
+    // Use the existing sky probe instead of integrating clouds per water pixel.
+    vec2 wave=(swell.rg-.5)*.23+chop*.145;
+    vec3 ray=reflect(d,normalize(vec3(wave.x,1.,wave.y)));
+    vec3 sky=pow(textureCube(backdrop,vec3(ray.x,abs(ray.y),ray.z)).rgb,vec3(.45455));
+    float rim=sq(sq(clamp(1.+d.y,0.,1.)));
+    vec3 water=mix(vec3(.035,.205,.244),vec3(.084,.315,.354),gust.g);
+    vec3 c=mix(water*(.78+.44*swell.b),sky,.135+.65*rim);
+    c+=vec3(1.,.8,.5)*pow(max(dot(ray,sun),0.),550.);
+    return mix(c,fogTint(d),.55*smoothstep(1250.,4500.,t));
+  }
   vec2 cap=texture2D(onda,mat2(.844,.536,-.536,.844)*p/5.33-vec2(57.,196.)*epoch).ba-.5;
   float turbulence=.61+.69*smoothstep(.22,.783,gust.b)+rainCloud*.52;
   vec2 ripples=(swell.rg-.5)*.216+turbulence*(.168*chop+.102*cap);

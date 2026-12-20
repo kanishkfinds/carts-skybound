@@ -1,12 +1,12 @@
 import * as T from './vendor/three.module.min.js';
-import {common,makeSky} from './sky.js';
-import {windMap,mountains,viaduct} from './models.js';
+import {common,makeSky} from './sky.js?v=4';
+import {windMap,mountains,viaduct} from './models.js?v=4';
 const V=(...a)=>new T.Vector3(...a);
 const mesh=(parent,g,m)=>{const obj=new T.Mesh(g,m);obj.receiveShadow=true;parent.add(obj);return obj};
 const uni=value=>({value});
 export function environment(scene,renderer,maps,data){
  const sun=V(-.58,.395,-.72).normalize();
- const u={sun:uni(sun),passId:uni(0),rainCloud:uni(0),rangeShift:uni(.74),seaGate:uni(0),dusk:uni(.26),clock:uni(0),mist:uni(V(.85,.87,.9)),eyePos:uni(V()),onda:uni(windMap(data.onda))};
+ const u={quick:{value:false},backdrop:{value:null},sun:uni(sun),passId:uni(0),rainCloud:uni(0),rangeShift:uni(.74),seaGate:uni(0),dusk:uni(.26),clock:uni(0),mist:uni(V(.85,.87,.9)),eyePos:uni(V()),onda:uni(windMap(data.onda))};
  for(const [key,value] of Object.entries(maps))u[key]=uni(value);
  const sky=makeSky(u);scene.add(sky);
  scene.fog=new T.FogExp2(0xc4d3de,.00106);
@@ -37,41 +37,45 @@ export function environment(scene,renderer,maps,data){
  const light=new T.DirectionalLight(0xffe4c2,2.85);
  light.castShadow=true;Object.assign(light.shadow.camera,{left:-20,right:20,bottom:-20,top:20,near:.1,far:190});
  light.shadow.camera.updateProjectionMatrix();
- light.shadow.mapSize.set(1024,1024);light.shadow.bias=-.0003;light.shadow.normalBias=.026;
+ light.shadow.mapSize.set(768,768);light.shadow.bias=-.0003;light.shadow.normalBias=.026;
  scene.add(light,light.target,new T.HemisphereLight(0xd8ecff,0x9f907a,1.13));
  // Bake the actual sky and ridges to the paint and glass reflection probe.
  const cube=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
  const probe=new T.CubeCamera(.5,3000,cube);probe.position.set(0,46,110);
  probe.update(renderer,scene);scene.environment=cube.texture;scene.environmentIntensity=.94;
- return (camera,focus,time)=>{
+ u.backdrop.value=cube.texture;
+ return (camera,focus,time,quick)=>{
+  u.quick.value=quick;light.shadow.intensity=quick?0:1;
   u.eyePos.value.copy(camera.position);u.clock.value=time%2048;
   light.target.position.copy(focus);light.position.copy(focus).addScaledVector(sun,90);
  };
 }
-function markings(size,paint){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+function markings(size,paint,width=size){
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=size;
  const ctx=canvas.getContext('2d');paint(ctx,size);
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }
 function road(C){
  const positions=[],uv=[],idx=[];
- for(let i=0;i<=216;i++){
-  const t=i*.5-8;
+ const length=C.END+C.APRON;
+ for(let i=0;i<=length*2;i++){
+  const t=i*.5-C.APRON;
   for(const side of [-1,1]){
-   positions.push(7.16*side,C.roadY(t),C.END+C.GAP-t);uv.push((side+1)/2,(t+8)/108);
+   positions.push(C.HALF_WIDTH*side,C.roadY(t),C.END+C.GAP-t);uv.push((side+1)/2,(t+C.APRON)/length);
   }
   if(i){const j=2*i;idx.push(j-2,j-1,j,j,j-1,j+1)}
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
 }
-function paintLane(c,n){
- c.fillStyle='#54565d';c.fillRect(0,0,n,n);
- c.scale(n/14.32,n/108);c.translate(7.16,0);
+function paintLane(c,n,C){
+ const length=C.END+C.APRON;
+ c.fillStyle='#54565d';c.fillRect(0,0,1024,n);
+ c.scale(1024/14.32,n/length);c.translate(7.16,0);
  c.fillStyle='#f4f0e0';
  for(const s of [-1,1]){
-  c.fillRect(s*6.47-.077,0,.154,108);
-  for(let j=0;j<108;j+=2){c.fillStyle=j%4?'#f2eee2':'#ee5527';c.fillRect(s*6.91-.24,j,.48,2)}
-  for(let j=10;j<108;j+=10){
+  c.fillRect(s*6.47-.077,0,.154,length);
+  for(let j=0;j<length;j+=2){c.fillStyle=j%4?'#f2eee2':'#ee5527';c.fillRect(s*6.91-.24,j,.48,2)}
+  for(let j=10;j<length;j+=10){
    c.save();c.translate(s*5.76,j);c.scale(.01,.01);c.rotate(-Math.PI/2);
    c.fillStyle='#eae6df';c.font='bold 68px sans-serif';c.fillText(String(j),0,0);c.restore();
   }
@@ -82,11 +86,17 @@ function paintLane(c,n){
   for(const x of [2.15,3.85]){
    const grad=c.createLinearGradient(s*x-.54,0,s*x+.54,0);
    grad.addColorStop(0,'#12161900');grad.addColorStop(.5,'#14181d4d');grad.addColorStop(1,'#12161900');
-   c.fillStyle=grad;c.fillRect(s*x-.54,0,1.08,108);
+   c.fillStyle=grad;c.fillRect(s*x-.54,0,1.08,length);
   }
  }
- c.fillStyle='#faf7ed';for(let j=0;j<108;j+=6)c.fillRect(-.075,j,.15,3.4);
- for(let j=0;j<24;j++){c.fillRect(-6+j*.5,95+j%2*.5,.5,.5)}
+ // Numbered gates and hazard paint are positioned by metres to the launch edge.
+ for(let j=50;j<C.END;j+=50){
+  c.fillStyle='#f7f3e6';c.fillRect(-6.42,j+.45,12.84,.14);
+  c.save();c.translate(0,j-1.6);c.scale(.01,.018);
+  c.font='italic 900 150px sans-serif';c.textAlign='center';c.fillText(j+' M',0,0);c.restore();
+ }
+ c.fillStyle='#faf7ed';for(let j=0;j<length;j+=6)c.fillRect(-.075,j,.15,3.4);
+ for(let j=0;j<24;j++){c.fillRect(-6+j*.5,C.END-5+j%2*.5,.5,.5)}
 }
 function paintScore(c,n,C){
  c.translate(n/2,n/2);c.scale(n/76,n/76);
@@ -118,11 +128,20 @@ function asphalt(map,chip,x,y){
  };return m;
 }
 export function course(scene,C,maps,data){
- const bridge=viaduct(data.viaduct,C);
+ const sections=3;
  const span=new T.Group();
  const masonry=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.86,bumpMap:maps.bridges,bumpScale:.12});
- mesh(span,bridge,masonry).castShadow=true;
- mesh(span,road(C),asphalt(markings(2048,paintLane),maps.chip,14.32,108));
+ const lane=asphalt(markings(4096,(ctx,n)=>paintLane(ctx,n,C),1024),maps.chip,2*C.HALF_WIDTH,C.END+C.APRON);
+ for(let i=0;i<sections;i++){
+  const g=viaduct(data.viaduct,C,i,sections);
+  const segment=mesh(span,g,masonry);
+  segment.castShadow=true;
+  // The Strada mesh stores the structural triangles first. Use the authored
+  // short index range on distant spans in the mirrored course.
+  const middle=(i+.5)*(C.END+C.APRON)/sections-C.APRON;
+  segment.userData.station=C.GAP+C.END-middle;
+  if(i===0)mesh(span,road(C),lane);
+ }
  const other=span.clone();other.rotation.y=Math.PI;
  scene.add(span,other);
  const score=markings(2048,(c,n)=>paintScore(c,n,C));
@@ -135,4 +154,13 @@ export function course(scene,C,maps,data){
  band(38,38,1.9,C.TOP-.95,skirting);
  band(38.04,38.04,.28,C.TOP-.39,new T.MeshStandardMaterial({color:0xff9623,emissive:0xb64904}));
  band(38,34,2,7.1,skirting);band(31,33,6.4,3,skirting);
+ // Opposite spans share geometry. Select the higher of their two detail levels.
+ const sectionsNear=span.children.filter(o=>o.userData.station);
+ return (z,quick)=>{
+  for(const seg of sectionsNear){
+   const d=Math.abs(Math.abs(z)-seg.userData.station);
+   const geo=seg.geometry;
+   geo.setDrawRange(0,geo.userData.indexCounts[quick?(d<85?1:0):(d<93?2:d<157?1:0)]);
+  }
+ };
 }
