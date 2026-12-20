@@ -48,7 +48,7 @@ test('room code, guest admission, host start, input, state, rematch and disconne
  const host=driver('Sam'),guest=driver('Kai'),late=driver('Lee');
  host.read('rounds=3');host.read("mode='duel';syncMode()");host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
  const code=host.ids.hostCode.value;
- assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);assert.equal(host.ids.startDuel.disabled,true);
+ assert.match(code,/^[A-HJ-NP-Z2-9]{4}$/);assert.equal(host.ids.startDuel.disabled,true);
  host.ids.startDuel.onclick();assert.equal(host.read('playing'),false);
  guest.join(code.toLowerCase());await settle();
  assert.equal(guest.read('me'),1);assert.equal(guest.ids.startDuel.hidden,true);
@@ -73,10 +73,10 @@ test('room code, guest admission, host start, input, state, rematch and disconne
  assert.equal(service.size,0);
 });
 test('invalid codes stay local, expired codes allow retry, links prefill without connecting',async()=>{
- const g=driver('Jo','#duel=ABC234');
- assert.equal(g.ids.duelCode.value,'ABC234');assert.equal(g.read('duel'),null);
- g.join('123');assert.match(g.ids.duelStatus.textContent,/six-character/);
- g.join('ABC-234');await settle();
+ const g=driver('Jo','#room=AB23');
+ assert.equal(g.ids.duelCode.value,'AB23');assert.equal(g.ids.createDuel.hidden,true);assert.equal(g.read('duel'),null);
+ g.join('123');assert.match(g.ids.duelStatus.textContent,/four-character/);
+ g.join('AB23');await settle();
  assert.match(g.ids.duelStatus.textContent,/not found/);assert.equal(g.ids.duelMenu.hidden,false);
  g.ids.createDuel.onclick();await settle();g.ids.cancelDuel.onclick();assert.equal(service.size,0);
 });
@@ -130,4 +130,56 @@ test('Play with bots starts a four-driver free-for-all by default',()=>{
  assert.equal(d.read('game.mode'),'ffa');
  assert.deepEqual(d.read('game.players').map(p=>p.bot),[false,true,true,true]);
  assert.equal(d.read('role'),'solo');
+});
+for(const kind of ['ffa','team'])test(kind+' accepts three guests on one code, replaces a leaver and routes all inputs',async()=>{
+ const h=driver('host'),guests=['A','B','C'].map(n=>driver(n)),extra=driver('D');
+ h.read("mode='"+kind+"'");h.ids.online.onclick();h.ids.createDuel.onclick();await settle();
+ const code=h.ids.hostCode.value;
+ assert.match(code,/^[A-Z0-9]{4}$/);
+ for(const g of guests)g.join(code);
+ await settle();
+ for(const p of [h,...guests])assert.equal(p.read('roster.join(",")'),'host,A,B,C');
+ extra.join(code);await settle();assert.match(extra.ids.duelStatus.textContent,/Room full/);
+ guests[1].ids.cancelDuel.onclick();await settle();
+ extra.join(code);await settle();guests[1]=extra;
+ assert.equal(h.read('roster.join(",")'),'host,A,D,C');
+ h.ids.startDuel.onclick();await settle();
+ for(const [i,g] of guests.entries()){
+  assert.equal(g.read('me'),i+1);assert.equal(g.read('game.mode'),kind);
+  assert.equal(g.read('game.players.some(p=>p.bot)'),false);
+  g.read("duel.send({type:'input',input:{"+['left','up','right'][i]+":true}})");
+ }
+ await settle();assert.ok(h.read('inputs[1].left&&inputs[2].up&&inputs[3].right'));
+ guests[1].ids.exit.onclick();await settle();
+ assert.ok(h.read('game.players[2].bot&&playing'));
+ const late=driver('late');late.join(code);await settle();
+ assert.match(late.ids.duelStatus.textContent,/already started/);
+ h.ids.rematch.onclick();await settle();
+ assert.ok(guests[0].read('game.players[2].bot'));
+ h.ids.exit.onclick();await settle();
+ assert.equal(service.size,0);
+});
+test('online invite copies a shareable URL, falls back to selection, and starts with two bots',async()=>{
+ const host=driver('Anna');
+ host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
+ const code=host.ids.hostCode.value;
+ host.read('globalThis.navigator={clipboard:{writeText:async value=>globalThis.clip=value}}');
+ await host.ids.copyDuel.onclick();assert.equal(host.read('clip'),code);
+ await host.ids.copyLink.onclick();
+ const link=new URL(host.read('clip'));
+ assert.equal(link.href,'https://example.org/carts-skybound/#room='+code);
+ host.read('navigator.clipboard.writeText=async()=>{throw Error("denied")}');
+ let selected=false;
+ host.ids.copyFallback.focus=()=>{};
+ host.ids.copyFallback.select=()=>selected=true;
+ await host.ids.copyLink.onclick();
+ assert.ok(selected);assert.equal(host.ids.copyFallback.value,link.href);
+ const guest=driver('Guest',link.hash);
+ guest.ids.roomName.value='Chris';
+ guest.ids.joinForm.onsubmit({preventDefault(){}});await settle();
+ host.ids.startDuel.onclick();await settle();
+ assert.deepEqual(host.read('game.players.map(p=>p.bot)'),[false,false,true,true]);
+ assert.equal(guest.read('game.players[1].name'),'Chris');
+ host.ids.exit.onclick();await settle();
+ assert.equal(service.size,0);
 });

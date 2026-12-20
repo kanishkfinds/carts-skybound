@@ -195,3 +195,20 @@ body.playing{overflow:hidden;touch-action:none}
  .intro{min-height:clamp(155px,32svh,310px)}
  .header-right{flex-shrink:0}
 }
+.duel-modal{padding:20px;width:min(100%,440px)}
+.duel-modal h2{font-size:26px;margin:6px 0 12px}
+.duel-modal .primary,.duel-modal .secondary{padding:12px;margin-top:9px}
+.duel-modal .code-row button{margin:0}
+.duel-modal .code-row input{letter-spacing:.12em;font-size:22px}
+.duel-modal .status{margin-top:10px;font-size:13px}
+.local-option{display:flex;align-items:center;gap:8px;margin-top:12px;color:#b2c9ca;font-size:12px}
+#sameBrowser{width:17px;height:17px;margin:0;accent-color:var(--mint)}
+.seats{margin-top:12px;display:grid;gap:4px}
+.seats div{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#142d34;border-radius:5px;padding:7px 10px;font-size:14px}
+.seats b{overflow-wrap:anywhere}
+.seats small{font-size:10px;color:#c2d8d8;flex:none}
+#copyFallback{margin-top:8px;font-size:13px}
+#cancelDuel{justify-content:center;background:none;color:#bfcbcd;border:none;padding:7px}
+#startDuel:disabled{opacity:.55}
+@media(max-width:420px){.duel-modal{padding:14px}.duel-modal h2{font-size:20px}.duel-modal .code-row input{font-size:18px}.seats div{font-size:12px}}
+#createDuel[hidden]+#joinForm #joinDuel{background:var(--mint);color:#08201d}

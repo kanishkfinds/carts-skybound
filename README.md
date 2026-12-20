@@ -60,32 +60,18 @@ Cars can knock opponents out of scoring zones. Each attempt lasts up to 42 secon
 
 ## Multiplayer
 
-### 1v1 with a six-character room code
+One four-character code works for the whole room. **Free-for-all** and **Teams** support a host and up to three friends. **Duel** supports a host and one friend.
 
-1. Both drivers open the same hosted version. Enter a name and select **Duel**.
-2. The host chooses 3, 5 or 7 attempts and selects **1V1 Room → Create Room**.
-3. Copy the six-character code or the invite link and send it privately to one opponent.
-4. The other driver selects **1V1 Room**, enters the code and presses **Join**. An invite link fills in the code automatically.
-5. The host checks the connected name and presses **Start Duel**. Each driver starts on a different ramp. There are no other cars. The host can start another match after the results.
+1. The host chooses the game mode and number of attempts, opens **Multiplayer Room** and selects **Create Room**.
+2. Use **Copy** or **Copy Invite Link** and send the same code or link to everyone. Keep the host tab open and active.
+3. Guests open the link, check their name and press **Join**. They can also open **Multiplayer Room** on the game page and enter the code manually. The host’s game mode applies automatically.
+4. Check the roster and select **Start Match** once at least one friend has joined. Empty seats in four-player modes become bots. In Teams, the roster shows each driver’s team.
 
-Keep the host tab open and active. Leaving ends the room. Anyone with the code can take the second seat until the room fills. Create a new room if the wrong driver joins. **Practice vs bot** is available without a connection to a second driver.
+If a friend leaves before launch, their seat reopens. During a four-player match a bot takes over a disconnected driver’s seat. Leaving a duel ends it. The host can start a rematch. Closing the host tab ends the session.
 
-The bundled PeerJS 1.5.5 client uses the public PeerJS Cloud for signaling and its default ICE configuration. The host runs the simulation and sends up to 30 match updates per second over WebRTC. The other driver sends steering, throttle, brake and parachute input. The signaling provider handles connection information, and direct peers may see each other's network addresses. Do not use sensitive information in player names. Cloud availability and network restrictions may prevent connections.
+For local testing, check **Same browser only** before creating the room. Open the resulting link in other tabs in the same browser profile. For manual code entry, check the same box in those tabs. Local rooms use BroadcastChannel and cannot accept guests on other devices.
 
-### Four-player modes across devices
-
-1. All players open the same HTTPS game URL. Choose a name.
-2. Host selects mode and number of attempts, opens **Multiplayer room → Host a room** and selects **Generate invite**.
-3. Send the generated invitation text to one friend through a private chat.
-4. Friend opens **Multiplayer room → Join a room**, pastes the invite, presses **Create response** and sends the response text back.
-5. Host pastes the response and presses **Connect friend**. Repeat for each friend, up to three.
-6. Host starts the match. Empty slots are driven by bots.
-
-The four-player flow uses browser-native WebRTC data channels with manual signaling and a public Google STUN endpoint. The host is authoritative for match simulation and scoring. There is no dedicated matchmaking, account, TURN relay or anti-cheat service. Some restrictive NAT/network configurations cannot establish direct connections; share invite/response codes only with your intended friend (they contain connection metadata). Closing the host ends the session. Treat multiplayer as experimental.
-
-### Same computer testing
-
-For four-player modes, open the hosted game in multiple tabs in the *same browser profile and origin*. In **Multiplayer room → Same browser**, use the same room code, host in one tab, join in the others, then start from the host. Uses BroadcastChannel; this is not cross-device networking. For solo practice use **Play with bots**.
+Online rooms use the bundled PeerJS client, PeerJS Cloud signaling and WebRTC. Anyone with the short code can join an open seat, so share privately. Direct connections can expose network addresses to other players. Some networks block peer connections. The host runs physics and scoring.
 
 ## Deploy to GitHub Pages
 
@@ -104,7 +90,7 @@ Alternative: copy everything inside `dist/` to the repository root, then use the
 - `dist/engine.js` — simulation, arena configuration, bot AI, collision, round scoring and team logic.
 - `dist/render.js` — GPU setup, model and texture loading, camera, animation and canopy.
 - `dist/models.js`, `dist/course.js`, `dist/sky.js` — Strada model decoding, alpine environment, ramp surfaces and scoring markings.
-- `dist/duel.js` — PeerJS signaling, admission, disconnect handling and message routing for 1v1.
+- `dist/duel.js` — PeerJS signaling, admission, disconnect handling and message routing for all room sizes.
 - `dist/app.js` — input, sound, HUD and multiplayer transport.
 - `tests/` — simulation, scoring, asset geometry and room controller tests. Room tests use an in-memory transport. Test connectivity from two devices on the deployed URL before relying on a specific network.
 

@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0a131b"><title>CARTS — Skybound</title><link rel="stylesheet" href="style.css?v=7"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0a131b"><title>CARTS — Skybound</title><link rel="stylesheet" href="style.css?v=8"></head>
 <body>
 <canvas id="scene" aria-label="Three-dimensional mountain canyon and landing arena"></canvas>
 <div id="loading" role="status"><strong class="studio">GORILLA STUDIOS PRESENTS - <span>CARTS</span></strong><progress id="progress" value="0" max="1"></progress><small>LOADING THE ALPINE CIRCUIT</small></div><div class="vignette"></div>
-<header id="header"><a class="brand" href="./"><span class="logo">C<span>▲</span>RTS<span class="dot">.</span></span><span class="edition">SKYBOUND</span></a><div class="header-right"><span class="pill"><i></i> SKYBOUND 07</span><button class="icon-button" id="graphics" aria-label="Graphics quality">Auto</button><button class="icon-button" id="soundBtn" aria-label="Toggle sound">♫</button><button class="icon-button" id="helpBtn" aria-label="How to play">?</button><button class="icon-button" id="fullBtn" aria-label="Toggle full screen">⛶</button></div></header>
+<header id="header"><a class="brand" href="./"><span class="logo">C<span>▲</span>RTS<span class="dot">.</span></span><span class="edition">SKYBOUND</span></a><div class="header-right"><span class="pill"><i></i> SKYBOUND 08</span><button class="icon-button" id="graphics" aria-label="Graphics quality">Auto</button><button class="icon-button" id="soundBtn" aria-label="Toggle sound">♫</button><button class="icon-button" id="helpBtn" aria-label="How to play">?</button><button class="icon-button" id="fullBtn" aria-label="Toggle full screen">⛶</button></div></header>
 <main id="lobby" class="lobby">
  <section class="intro"><div class="eyebrow"><span></span> ALPINE RESERVOIR</div><h1>Car darts</h1><p>602 m jump. 19 m target. <b>5 points</b> at the center.</p><button id="overview"><span>◎</span> View arena</button></section>
  <section class="panel setup">
@@ -31,16 +31,18 @@
 </section>
 <div class="overlay" id="duelRoom" hidden>
  <section class="modal duel-modal" role="dialog" aria-modal="true" aria-labelledby="duelTitle">
-  <button class="close" data-close="duelRoom" aria-label="Leave duel room">×</button>
-  <div class="eyebrow">ONLINE · 1 VS 1</div>
-  <h2 id="duelTitle">Duel room</h2>
+  <button class="close" data-close="duelRoom" aria-label="Close multiplayer room">×</button>
+  <div class="eyebrow">FRIENDS · PRIVATE ROOM</div>
+  <h2 id="duelTitle">Multiplayer</h2>
   <div id="duelMenu">
-   <p class="muted">Host a match or use a friend's six-character code.</p>
+   <label class="label" for="roomName">YOUR NAME</label>
+   <input id="roomName" maxlength="16" autocomplete="off" placeholder="Driver">
    <button class="primary" id="createDuel">CREATE ROOM <span>＋</span></button>
    <form id="joinForm">
     <label class="label" for="duelCode">JOIN WITH A CODE</label>
-    <div class="code-row"><input id="duelCode" placeholder="ABC234" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="secondary" id="joinDuel" type="submit">JOIN →</button></div>
+    <div class="code-row"><input id="duelCode" placeholder="K7M2" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="secondary" id="joinDuel" type="submit">JOIN →</button></div>
    </form>
+   <label class="local-option" id="localOption"><input type="checkbox" id="sameBrowser"> Same browser only (offline tabs)</label>
   </div>
   <div id="duelWaiting" hidden>
    <div id="shareDuel" hidden>
@@ -48,22 +50,17 @@
     <div class="code-row"><input readonly id="hostCode"><button class="secondary" id="copyDuel">COPY</button></div>
     <button class="secondary" id="copyLink">COPY INVITE LINK <span>↗</span></button>
    </div>
-   <div id="duelPlayers" class="duel-players" hidden><b id="driverOne"></b><small>VS</small><b id="driverTwo"></b></div>
-   <button class="primary" id="startDuel" disabled>START DUEL <span>▶</span></button>
+   <input id="copyFallback" aria-label="Copy this invitation" readonly hidden>
+   <div id="duelPlayers" class="seats" hidden></div>
+   <button class="primary" id="startDuel" disabled>START MATCH <span>▶</span></button>
    <button class="secondary" id="cancelDuel">LEAVE ROOM</button>
   </div>
   <div id="duelStatus" class="status" role="status">The host chooses the number of attempts.</div>
-  <p class="muted footnote">Share only with your opponent. PeerJS connects the browsers. Keep this tab open.</p>
+  <p class="muted footnote">Keep this tab open. Only share the code with friends.</p>
  </section>
 </div>
-<div class="overlay" id="room" hidden><section class="modal room"><button class="close" data-close="room">×</button><div class="eyebrow">DIRECT MULTIPLAYER</div><h2>Private room</h2><p class="muted">Play across devices using peer-to-peer connections. No account or dedicated game server.</p><div class="choice" id="roomTabs"><button class="active" data-tab="host">Host a room</button><button data-tab="guest">Join a room</button><button data-tab="local">Same browser</button></div>
- <div id="hostPane"><div id="roster" class="roster"></div><label class="label" for="offer">1. CREATE AN INVITE FOR A FRIEND</label><button id="makeOffer" class="secondary">GENERATE INVITE</button><textarea id="offer" readonly placeholder="Invite appears here"></textarea><button id="copyOffer" class="secondary">COPY INVITE</button><label class="label" for="answerInput">2. PASTE THEIR RESPONSE</label><textarea id="answerInput" placeholder="Paste your friend's response code"></textarea><button id="acceptAnswer" class="secondary">CONNECT FRIEND</button><button id="hostStart" class="primary">START MATCH <span>▶</span></button><p class="muted footnote">You can repeat the invite process for up to 3 friends. Empty slots become bots.</p></div>
- <div id="guestPane" hidden><label class="label" for="inviteInput">1. PASTE HOST INVITE</label><textarea id="inviteInput" placeholder="Paste the invite code"></textarea><button class="secondary" id="answerOffer">CREATE RESPONSE</button><label class="label" for="response">2. SEND RESPONSE TO HOST</label><textarea id="response" readonly placeholder="Response appears here"></textarea><button class="secondary" id="copyResponse">COPY RESPONSE</button><p class="muted">Wait here until the host starts the match.</p></div>
- <div id="localPane" hidden><p>Open this game in two or more tabs on the same browser, then use a shared room code.</p><input id="localCode" maxlength="16" placeholder="ROOM CODE (e.g. RAVEN)" value="RAVEN"><div class="choice"><button id="localHost">HOST</button><button id="localJoin">JOIN</button></div><button id="localStart" class="primary" disabled>START MATCH</button><div id="localRoster" class="roster"></div></div>
- <div id="roomStatus" class="status" role="status">Select a connection type.</div>
-</section></div>
 <div class="overlay" id="help" hidden><section class="modal"><button class="close" data-close="help">×</button><div class="eyebrow">DRIVER BRIEFING</div><h2>How to play</h2><ol class="rules"><li><b>Launch from either side</b><p>One car per ramp in a duel, two per ramp in four-player modes. Hold W or ↑ to accelerate. A/D or ←/→ steer. The ramp launches you automatically.</p></li><li><b>Glide</b><p>Release W at takeoff. Before deploying, hold W to flip forward. A/D turn left and right. Tap Space on the way up to open at the peak, or wait and free-fall before deploying. W extends your range. Hold S to ease toward 50 km/h over several seconds. Steer against the wind. On the map, white predicts touchdown, green shows a braked stop and orange shows a coasting stop if you release the controls now. Press C for a top view.</p></li><li><b>Hold your ring</b><p>Land softly with your chute open. Brake with S at touchdown. Coasting can skid you off the 19 m board. Other cars can knock you off. A crash or a swim scores zero.</p></li><li><b>Score</b><p>Your car’s center determines your score when the attempt ends. White scores 1, black 2, blue 3, red 4 and gold 5. The highest total wins. In 2v2, drivers on the same ramp combine scores.</p></li></ol><p class="muted footnote">Corsa 6S, viaduct and landscape by <a href="assets/strada/ATTRIBUTION.txt" target="_blank" rel="noopener">Strada contributors ↗</a></p><button class="primary" data-close="help">GOT IT</button></section></div>
 <div class="overlay" id="results" hidden><section class="modal"><div class="eyebrow">MATCH COMPLETE</div><h2 id="winner">Victory!</h2><p id="winnerSub"></p><div class="resultlist" id="resultList"></div><button class="primary" id="rematch">PLAY AGAIN</button><button class="secondary" id="backLobby">BACK TO LOBBY</button></section></div>
 <div id="toast" role="status"></div>
-<script src="engine.js?v=6.3"></script><script src="vendor/peerjs.min.js"></script><script src="duel.js?v=6"></script><script type="module" src="render.js?v=7"></script>
+<script src="engine.js?v=6.3"></script><script src="vendor/peerjs.min.js"></script><script src="duel.js?v=8"></script><script type="module" src="render.js?v=8"></script>
 </body></html>

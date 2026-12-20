@@ -1,15 +1,13 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let mode='ffa',rounds=5,game=null,playing=false,me=0,cam=0,role='solo',peers=new Map(),pending=null,guestPC=null,guestChannel=null,localBC=null,localId='',localHost='',localSlots=new Map(),lastTick=performance.now(),acc=0,lastNet=0,lastPhase='',lastStage='',audioOn=true,audioCtx=null,impactRound=0;
+let mode='ffa',rounds=5,game=null,playing=false,me=0,cam=0,role='solo',lastTick=performance.now(),acc=0,lastNet=0,lastPhase='',lastStage='',audioOn=true,audioCtx=null,impactRound=0;
 const inputs=[{},{},{},{}];const own={up:false,down:false,left:false,right:false,chute:false};
 const safeName=v=>String(v||'Driver').trim().slice(0,16)||'Driver';
 const toast=s=>{$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2800)};
-const status=s=>$('roomStatus').textContent=s;
-const send=(channel,msg)=>{if(channel?.readyState==='open'&&!(msg.type==='state'&&channel.bufferedAmount>16384))try{channel.send(JSON.stringify(msg))}catch(e){}};
 function syncMode(){
  const two=mode==='duel';
  $('drivers').textContent=two?'2 DRIVERS':'4 DRIVERS';
- $('online').innerHTML=two?'1V1 ROOM <span>→</span>':'MULTIPLAYER ROOM <span>＋</span>';
+ $('online').innerHTML='MULTIPLAYER ROOM <span>＋</span>';
  $('practice').innerHTML=two?'PRACTICE VS BOT <span>▶</span>':'PLAY WITH BOTS <span>▶</span>';
  $('modeHint').textContent=two?'Create a code or join a friend on another device.':'Race against three bots or invite friends to a room.';
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));document.querySelectorAll('[data-rounds]').forEach(b=>b.classList.toggle('active',+b.dataset.rounds===rounds))}
@@ -48,42 +46,68 @@ function beep(freq=540,dur=.13){if(!audioOn||!audioCtx)return;let o=audioCtx.cre
 $('soundBtn').onclick=()=>{audioOn=!audioOn;window.Effects?.mute(!audioOn);$('soundBtn').textContent=audioOn?'♫':'×';$('soundBtn').setAttribute('aria-label',audioOn?'Mute sound':'Enable sound');if(audioOn)initAudio();toast(audioOn?'Sound on':'Sound off')};
 $('fullBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>toast('Fullscreen is unavailable here'))};
 $('helpBtn').onclick=()=>show('help');
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{show(b.dataset.close,false);if(['room','duelRoom'].includes(b.dataset.close)&&!playing)closeNetwork()});
-let duel=null,opponent='';
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{show(b.dataset.close,false);if(b.dataset.close==='duelRoom'&&!playing)closeNetwork()});
+let duel=null,roster=[],roomLocal=false;
 const duelStatus=msg=>$('duelStatus').textContent=msg;
+const modeName=m=>({duel:'Duel',ffa:'Free-for-all',team:'Teams'})[m];
+function closeNetwork(){
+ const old=duel;duel=null;old?.close();role='solo';me=0;roster=[];
+ for(let i=0;i<4;i++)inputs[i]={};
+}
 function showDuelMenu(message){
  closeNetwork();
  show('duelRoom');show('duelMenu');show('duelWaiting',false);
  $('duelCode').value='';$('hostCode').value='';
+ $('roomName').value=$('name').value;
+ $('duelTitle').textContent='Multiplayer';
+ show('createDuel');show('localOption');
+ $('createDuel').textContent='CREATE ROOM · '+modeName(mode).toUpperCase();
  $('startDuel').disabled=true;
- duelStatus(message||('Hosting a duel starts a '+rounds+'-attempt match.'));
+ duelStatus(message||'Create a room or enter a friend’s four-character code.');
+}
+function showRoster(players,id,kind,count){
+ me=id;roster=players;
+ const n=players.filter(Boolean).length;
+ $('duelTitle').textContent=modeName(kind)+' · '+n+'/'+players.length;
+ const list=$('duelPlayers');list.replaceChildren();show('duelPlayers');
+ players.forEach((player,i)=>{
+  const row=document.createElement('div'),label=document.createElement('b'),tag=document.createElement('small');
+  label.textContent=player||'Open seat';
+  label.style.color=player?Carts.COLORS[kind==='team'?i%2:i]:'#97aeb6';
+  tag.textContent=[i===0?'HOST':'',i===id?'YOU':'',kind==='team'?(i%2?'AMBER':'TEAL'):''].filter(Boolean).join(' · ');
+  row.append(label,tag);list.append(row);
+ });
+ $('startDuel').disabled=id!==0||n<2;
+ $('startDuel').textContent=n<2?'WAITING FOR A FRIEND':'START MATCH ▶';
+ duelStatus(count+' attempts · '+(id?'Connected. Waiting for host.':n===1?'Share the code or invite link.':n<players.length?'Bots fill empty seats if you start now.':'Room full. Ready to start.'));
 }
 function openDuel(host){
+ if(duel)return;
  const code=CartsDuel.normalize($('duelCode').value);
- if(!host&&!CartsDuel.valid(code)){duelStatus('Enter a six-character code, like ABC234.');return}
- if(!window.RTCPeerConnection){duelStatus('WebRTC is unavailable in this browser.');return}
+ if(!host&&!CartsDuel.valid(code)){duelStatus('Enter a four-character code, like K7M2.');return}
+ roomLocal=!!$('sameBrowser').checked;
+ if(!roomLocal&&!window.RTCPeerConnection){duelStatus('WebRTC is unavailable in this browser.');return}
  closeNetwork();initAudio();
- role=host?'host':'guest';me=host?0:1;
- const name=safeName($('name').value);
- show('duelMenu',false);show('duelWaiting');show('shareDuel',false);
+ role=host?'host':'guest';
+ const name=safeName($('roomName').value||$('name').value);
+ $('name').value=name;
+ show('duelMenu',false);show('duelWaiting');show('shareDuel',false);show('copyFallback',false);
  show('startDuel',host);show('duelPlayers',false);$('startDuel').disabled=true;
- duelStatus(host?'Creating a room…':'Looking for room '+code+'…');
+ $('startDuel').textContent='WAITING FOR A FRIEND';
+ duelStatus(host?'Creating room…':'Joining '+code+'…');
  try{
   duel=CartsDuel.open({
-   Peer:window.Peer,host,code,name,rounds,
-   onCode(value){
-    $('hostCode').value=value;show('shareDuel');
-    duelStatus('Share the code with one friend. Waiting for your opponent…');
+   Peer:window.Peer,host,local:roomLocal,code,name,rounds,mode,
+   onCode(value){$('hostCode').value=value;show('shareDuel')},
+   onRoster:showRoster,
+   onLeave(id){
+    roster[id]=null;inputs[id]={};
+    if(game?.players[id]){
+     game.players[id].bot=true;
+     toast(game.players[id].name+' left. A bot took over.');
+    }
    },
-   onReady(other,count){
-    opponent=safeName(other);
-    show('shareDuel',false);show('duelPlayers');
-    $('driverOne').textContent=host?name+' · You':opponent;
-    $('driverTwo').textContent=host?opponent:name+' · You';
-    $('startDuel').disabled=!host;
-    duelStatus(count+' attempts · '+(host?'Both drivers connected. Start when ready.':'Connected. Waiting for the host to start.'));
-   },
-   onData(msg){if(host)onHostMessage(1,msg);else handleGuestMessage(msg)},
+   onData(msg,id){if(host)onHostMessage(id,msg);else handleGuestMessage(msg)},
    onExit(reason){if(playing)forfeit(reason);else showDuelMenu(reason)}
   });
  }catch(error){showDuelMenu(error.message)}
@@ -91,43 +115,54 @@ function openDuel(host){
 $('createDuel').onclick=()=>openDuel(true);
 $('joinForm').onsubmit=e=>{e.preventDefault();openDuel(false)};
 $('cancelDuel').onclick=()=>showDuelMenu();
-$('copyDuel').onclick=()=>copy('hostCode');
-$('hostCode').onclick=()=>$('hostCode').select();
-$('copyLink').onclick=async()=>{
+async function shareRoom(link){
+ const code=$('hostCode').value;
+ if(!code)return;
  const url=new URL(location.href);
- url.search='';url.hash='duel='+$('hostCode').value;
- try{await navigator.clipboard.writeText(url.href);toast('Invite link copied')}
- catch{duelStatus('Clipboard unavailable. Share the six-character code above.')}
-};
+ url.search='';url.hash='room='+code+(roomLocal?'&local=1':'');
+ const value=link?url.href:code;
+ show('copyFallback',false);
+ try{
+  await navigator.clipboard.writeText(value);
+  toast(link?'Invite link copied':'Code copied');
+ }catch{
+  const box=$('copyFallback');box.value=value;show('copyFallback');box.focus();box.select();
+  duelStatus('Copy the selected '+(link?'link':'code')+' to share it.');
+ }
+}
+$('copyDuel').onclick=()=>shareRoom(false);
+$('copyLink').onclick=()=>shareRoom(true);
+$('hostCode').onclick=()=>$('hostCode').select();
 $('startDuel').onclick=()=>{if(role==='host'&&duel?.ready&&!playing)startMatch()};
-const inviteCode=new URLSearchParams(window.location?.hash?.slice(1)||'').get('duel');
-if(inviteCode&&CartsDuel.valid(CartsDuel.normalize(inviteCode))){
- mode='duel';syncMode();showDuelMenu('Your room code is ready. Select Join to connect.');
- $('duelCode').value=CartsDuel.normalize(inviteCode);
+const invite=new URLSearchParams(window.location?.hash?.slice(1)||'');
+const inviteCode=CartsDuel.normalize(invite.get('room')||'');
+if(CartsDuel.valid(inviteCode)){
+ showDuelMenu('Invite ready. Check your name and tap Join.');
+ show('createDuel',false);show('localOption',false);
+ $('duelTitle').textContent='Join room';
+ $('sameBrowser').checked=invite.get('local')==='1';
+ $('duelCode').value=inviteCode;
  history.replaceState(null,'',location.pathname+location.search);
 }
-
-$('online').onclick=()=>{if(mode==='duel')return showDuelMenu();closeNetwork();show('room');switchTab('host');status('Generate an invite for each friend you want to connect.');renderRoster();initAudio()};
+$('online').onclick=()=>{$('sameBrowser').checked=false;showDuelMenu()};
 $('practice').onclick=()=>{closeNetwork();me=0;role='solo';startMatch();};
 $('camera').onclick=()=>{cam=1-cam;Arena.snap=true};
 $('exit').onclick=leaveMatch;$('backLobby').onclick=leaveMatch;
-$('rematch').onclick=()=>{if(role==='guest'||role==='localGuest')return;startMatch()};
+$('rematch').onclick=()=>{if(role==='guest')return;startMatch()};
 function enterGame(s){document.activeElement?.blur?.();show('duelRoom',false);acc=0;impactRound=0;game=s;playing=true;
  frames=Carts.motion();lastTick=performance.now();lastButtons=-1;lastNet=lastHUD=0;scoreKey='';
  for(let i=0;i<inputs.length;i++)inputs[i]={};
- show('room',false);show('results',false);show('lobby',false);show('hud');document.body.classList.add('playing');resetKeys();Arena.snap=true;cam=0;lastPhase='';lastStage='';initAudio()}
+ show('results',false);show('lobby',false);show('hud');document.body.classList.add('playing');resetKeys();Arena.snap=true;cam=0;lastPhase='';lastStage='';initAudio()}
 function startMatch(){
  const names=[safeName($('name').value),'Milo • BOT','Nova • BOT','Axel • BOT'],bots=[false,true,true,true];
  if(duel){
   if(role!=='host'||!duel.ready)return;
-  names[1]=opponent;bots[1]=false;
+  roster.forEach((name,i)=>{if(name){names[i]=name;bots[i]=false}});
  }
- if(role==='host'){for(const [id,peer] of peers)if(peer.ch.readyState==='open'){names[id]=peer.name||'Driver '+(id+1);bots[id]=false;}}
- if(role==='localHost'){for(const [id,p] of localSlots){names[p.slot]=safeName(p.name);bots[p.slot]=false}}
  enterGame(Carts.create(mode,rounds,names,bots));broadcast({type:'start',state:game});
 }
-function leaveMatch(){if(playing && role!=='solo' && !confirm('Leave the current multiplayer match?'))return;broadcast({type:'end'});closeNetwork();playing=false;game=null;me=0;show('results',false);show('room',false);show('hud',false);show('lobby');document.body.classList.remove('playing');Arena.snap=true;resetKeys()}
-function forfeit(reason){playing=false;game=null;show('results',false);show('hud',false);show('lobby');show('room',false);document.body.classList.remove('playing');closeNetwork();Arena.snap=true;toast(reason)}
+function leaveMatch(){if(playing && role!=='solo' && !confirm('Leave the current multiplayer match?'))return;broadcast({type:'end'});closeNetwork();playing=false;game=null;me=0;show('results',false);show('hud',false);show('lobby');document.body.classList.remove('playing');Arena.snap=true;resetKeys()}
+function forfeit(reason){playing=false;game=null;show('results',false);show('hud',false);show('lobby');document.body.classList.remove('playing');closeNetwork();Arena.snap=true;toast(reason)}
 function renderHUD(){
  const touch=window.matchMedia?.('(pointer: coarse), (max-width: 620px)').matches;
  const throttle=touch?'DRIVE':'W',brake=touch?'BRAKE':'S';
@@ -196,28 +231,8 @@ function drawMap(guide){
   if(own){ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke();ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+dir*Math.sin(p.heading)*14,py-dir*Math.cos(p.heading)*14);ctx.stroke()}
  }
 }
-function results(){const rows=Carts.standings(game),tie=rows.length>1&&rows[0].total===rows[1].total,win=rows[0].ids.includes(me);$('winner').textContent=tie?'Dead heat!':win?'You win!':rows[0].name+' wins';$('winnerSub').textContent=rows[0].total+' points after '+game.rounds+' attempts';$('resultList').replaceChildren();for(const row of rows){const d=document.createElement('div');d.className='resultrow';const i=document.createElement('i');i.style.background=row.color;const name=document.createElement('span');name.textContent=row.name;const detail=document.createElement('small');detail.textContent=row.ids.map(id=>game.players[id].history.join(' · ')).join(' / ');const score=document.createElement('strong');score.textContent=row.total;d.append(i,name,detail,score);$('resultList').append(d)}$('rematch').disabled=role==='guest'||role==='localGuest';$('rematch').textContent=$('rematch').disabled?'WAITING FOR HOST':'PLAY AGAIN';show('results');beep(win?830:320,.4)}
-// Direct peer-to-peer signaling. Offers and answers contain ICE candidates, no backend required.
-// Peers must use the same course coordinates and pose fields.
-const wireVersion=6;
-const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
-function encode(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))}
-function decode(str){return JSON.parse(decodeURIComponent(escape(atob(str.trim()))))}
-function iceComplete(pc){return new Promise((resolve,reject)=>{if(pc.iceGatheringState==='complete')return resolve();let done=false;let timer=setTimeout(()=>finish(),9000);function finish(){if(done)return;done=true;clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',change);resolve()}function change(){if(pc.iceGatheringState==='complete')finish()}pc.addEventListener('icegatheringstatechange',change)})}
-function closeNetwork(){
- const old=duel;duel=null;old?.close();opponent="";
- for(const p of peers.values())try{p.pc.close()}catch(e){}peers.clear();
- try{pending?.pc.close();guestPC?.close();localBC?.close()}catch(e){}pending=null;guestPC=null;guestChannel=null;localBC=null;localSlots.clear();localId='';localHost='';role='solo';me=0;for(let i=0;i<4;i++)inputs[i]={};
-}
-function renderRoster(){
- const rows=[{name:safeName($('name').value)+' (host)',color:Carts.COLORS[0]}];
- for(let i=1;i<4;i++){let p=peers.get(i),local=[...localSlots.values()].find(x=>x.slot===i);rows.push({name:p?.ch.readyState==='open'?(p.name||'Friend '+i):local?local.name:pending?.id===i?'Connecting…':'Bot / open slot',color:Carts.COLORS[mode==='team'?i%2:i]})}
- for(const id of ['roster','localRoster']){const el=$(id);el.replaceChildren();for(const row of rows){const d=document.createElement('div');const dot=document.createElement('i');dot.style.background=row.color;const t=document.createElement('span');t.textContent=row.name;d.append(dot,t);el.append(d)}}
-}
-function switchTab(tab){if(!playing)closeNetwork();role=tab==='host'?'host':tab==='guest'?'guest':'solo';document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));show('hostPane',tab==='host');show('guestPane',tab==='guest');show('localPane',tab==='local');$('offer').value='';$('answerInput').value='';$('inviteInput').value='';$('response').value='';$('localStart').disabled=true;renderRoster();status(tab==='host'?'Create an invite and share it with a friend.':tab==='guest'?'Paste the invite you received from the host.':'Use the same room code in separate tabs.')}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function results(){const rows=Carts.standings(game),tie=rows.length>1&&rows[0].total===rows[1].total,win=rows[0].ids.includes(me);$('winner').textContent=tie?'Dead heat!':win?'You win!':rows[0].name+' wins';$('winnerSub').textContent=rows[0].total+' points after '+game.rounds+' attempts';$('resultList').replaceChildren();for(const row of rows){const d=document.createElement('div');d.className='resultrow';const i=document.createElement('i');i.style.background=row.color;const name=document.createElement('span');name.textContent=row.name;const detail=document.createElement('small');detail.textContent=row.ids.map(id=>game.players[id].history.join(' · ')).join(' / ');const score=document.createElement('strong');score.textContent=row.total;d.append(i,name,detail,score);$('resultList').append(d)}$('rematch').disabled=role==='guest';$('rematch').textContent=$('rematch').disabled?'WAITING FOR HOST':'PLAY AGAIN';show('results');beep(win?830:320,.4)}
 function onHostMessage(id,msg){
- if(msg.type==='hello'){let p=peers.get(id);if(p){p.name=safeName(msg.name);renderRoster();status(p.name+' joined.');}}
  if(msg.type==='input'&&playing&&game){const p=game.players[id];
   if(!p)return;
   // Retain a short press if both packets arrive between host steps.
@@ -225,54 +240,18 @@ function onHostMessage(id,msg){
   for(const k of Object.keys(own))inputs[id][k]=!!msg.input?.[k]}
 }
 function handleGuestMessage(msg){
- if(msg.type==='welcome'){me=msg.id;status('Connected! You are player '+(me+1)+'. Waiting for the host.');}
  if(msg.type==='start'){enterGame(msg.state)}
  if(msg.type==='state'&&game){if(msg.state.phase!=='finished'&&game.phase==='finished')show('results',false);game=msg.state;frames.push(game);}
  if(msg.type==='end')forfeit('The host ended the session.')
 }
-function bindHostChannel(id,pc,ch){
- ch.onopen=()=>{peers.set(id,{pc,ch,name:'Friend '+id});if(pending?.id===id)pending=null;send(ch,{type:'welcome',id});renderRoster();status('Player '+(id+1)+' connected.');$('offer').value='';$('answerInput').value='';$('makeOffer').disabled=false;};
- ch.onmessage=e=>{try{onHostMessage(id,JSON.parse(e.data))}catch(err){}};
- ch.onclose=()=>{const was=peers.get(id);if(was?.ch!==ch)return;peers.delete(id);inputs[id]={};if(game?.players[id])game.players[id].bot=true;renderRoster();status('Player disconnected; slot returns to a bot.')}
-}
-$('makeOffer').onclick=async()=>{
- if(pending){status('There is already an invite awaiting a response.');return;}
- let id=[1,2,3].find(i=>!peers.has(i));if(!id){status('All friend slots are full.');return}
- if(!window.RTCPeerConnection){status('WebRTC is unavailable in this browser. Try same-browser mode.');return}
- $('makeOffer').disabled=true;status('Generating invite…');try{role='host';const pc=new RTCPeerConnection(rtcConfig),ch=pc.createDataChannel('carts',{ordered:true});pending={id,pc,ch};bindHostChannel(id,pc,ch);await pc.setLocalDescription(await pc.createOffer());await iceComplete(pc);if(pending?.pc!==pc)return;$('offer').value=encode({type:'carts-offer',version:wireVersion,id,description:pc.localDescription.toJSON()});status('Copy this invitation and send it to one friend.');renderRoster()}catch(e){pending?.pc.close();pending=null;$('makeOffer').disabled=false;status('Could not create invite: '+e.message)}
-};
-$('answerOffer').onclick=async()=>{try{const invite=decode($('inviteInput').value);if(invite.type!=='carts-offer')throw Error('Not a CARTS invite');if(invite.version!==wireVersion)throw Error('Different game versions. Refresh both tabs and create a new invite.');guestPC?.close();role='guest';let pc=guestPC=new RTCPeerConnection(rtcConfig);me=invite.id;pc.ondatachannel=e=>{guestChannel=e.channel;guestChannel.onopen=()=>{send(guestChannel,{type:'hello',name:safeName($('name').value)});status('Connected. Waiting for the host.');};guestChannel.onmessage=e=>{try{handleGuestMessage(JSON.parse(e.data))}catch(err){}};guestChannel.onclose=()=>{if(playing&&role==='guest')forfeit('Connection to host lost.');else status('Disconnected from the host.')}};status('Preparing response…');await pc.setRemoteDescription(invite.description);await pc.setLocalDescription(await pc.createAnswer());await iceComplete(pc);$('response').value=encode({type:'carts-answer',version:wireVersion,id:invite.id,description:pc.localDescription.toJSON()});status('Send this response to the host. Keep this tab open.')}catch(e){status('Could not read the invitation: '+e.message)}};
-$('acceptAnswer').onclick=async()=>{try{if(!pending)throw Error('Generate an invite first');const a=decode($('answerInput').value);if(a.type!=='carts-answer'||a.version!==wireVersion||a.id!==pending.id)throw Error('Response does not match this invite');let pc=pending.pc;await pc.setRemoteDescription(a.description);status('Connecting… If this fails, both players may need a direct network route.');setTimeout(()=>{if(pending?.pc===pc){pending.pc.close();pending=null;$('makeOffer').disabled=false;renderRoster();status('Connection timed out. Try again or use same-browser mode.')}},20000)}catch(e){status('Could not connect: '+e.message)}};
-async function copy(id){if(!$(id).value)return toast('No code to copy yet');try{await navigator.clipboard.writeText($(id).value);toast('Code copied')}catch(e){$(id).focus();$(id).select();toast('Select and copy the code manually')}}
-$('copyOffer').onclick=()=>copy('offer');$('copyResponse').onclick=()=>copy('response');$('hostStart').onclick=()=>{if(pending){pending.pc.close();pending=null;$('makeOffer').disabled=false}role='host';startMatch()};
-// BroadcastChannel alternative for local testing (same browser and origin).
-function localConnect(host){
- closeNetwork();let code=$('localCode').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');if(!code){status('Enter a room code');return}if(!window.BroadcastChannel){status('Same-browser rooms are not supported');return}
- localId=crypto.randomUUID?.()||String(Math.random());role=host?'localHost':'localGuest';localBC=new BroadcastChannel('carts-v6-'+code);localBC.onmessage=e=>{
- const m=e.data;if(m.from===localId)return;
- if(role==='localHost'){
-  if(m.type==='join'&&!playing){let old=localSlots.get(m.from);let slot=old?.slot||[1,2,3].find(i=>![...localSlots.values()].some(p=>p.slot===i));if(slot){localSlots.set(m.from,{slot,name:safeName(m.name)});localBC.postMessage({type:'welcome',from:localId,to:m.from,id:slot});renderRoster();status('Friend joined. Start when ready.')}else localBC.postMessage({type:'full',from:localId,to:m.from});}
-  if(m.type==='input'&&playing&&localSlots.has(m.from)){onHostMessage(localSlots.get(m.from).slot,m)}
-  if(m.type==='leave'&&localSlots.has(m.from)){let slot=localSlots.get(m.from).slot;localSlots.delete(m.from);if(game)game.players[slot].bot=true;inputs[slot]={};renderRoster()}
- }else if(role==='localGuest'){
-  if(m.type==='welcome'&&m.to===localId){localHost=m.from;handleGuestMessage(m)}
-  else if(m.type==='full'&&m.to===localId)status('Room is full');
-  else if(m.from===localHost&&['start','state','end'].includes(m.type))handleGuestMessage(m);
- }};
- if(host){me=0;$('localStart').disabled=false;renderRoster();status('Room '+code+' hosted. Join it from another tab.')}
- else {localBC.postMessage({type:'join',from:localId,name:safeName($('name').value)});status('Looking for the host…');setTimeout(()=>{if(role==='localGuest'&&!localHost)status('No host found. Make sure both tabs use the same code; then click JOIN again.')},2500)}
-}
-$('localHost').onclick=()=>localConnect(true);$('localJoin').onclick=()=>localConnect(false);$('localStart').onclick=()=>{if(role==='localHost')startMatch()};
-function broadcast(msg){if(duel){duel.send(msg);return}if(role==='host')for(const p of peers.values())send(p.ch,msg);if(role==='localHost'&&localBC)localBC.postMessage({...msg,from:localId});if(role==='localGuest'&&msg.type==='end'&&localBC)localBC.postMessage({type:'leave',from:localId})}
+function broadcast(msg){duel?.send(msg)}
 let lastHUD=0,lastButtons=-1,frames=Carts.motion();
 function sendControls(now){
  const chute=own.chute||queuedChute;
  const buttons=own.up|(own.down<<1)|(own.left<<2)|(own.right<<3)|(chute<<4);
  if(buttons===lastButtons&&now-lastNet<33)return;
  const msg={type:'input',input:{...own,chute}};
- if(duel)duel.send(msg);
- else if(role==='guest')send(guestChannel,msg);
- else localBC?.postMessage({...msg,from:localId});
+ duel?.send(msg);
  queuedChute=false;lastNet=now;lastButtons=buttons;
 }
 function tick(now){
@@ -282,7 +261,7 @@ function tick(now){
  lastTick=now;
  let view=game;
  if(playing&&game){
-  if(role==='guest'||role==='localGuest'){
+  if(role==='guest'){
    sendControls(now);view=frames.play(game,dt);
   }else{
    const step=Carts.STEP;
