@@ -19,6 +19,12 @@ Start with **Auto** in the top bar. It adjusts resolution, shadows, water reflec
 
 Physics runs at 120 steps per simulated second. The camera follows the car relative to its position, and multiplayer guests see movement interpolated between host updates. Keep the host tab in the foreground.
 
+## Sound and speed effects
+
+The Corsa 6S engine revs with the throttle and shifts gears on the ramp. Wind and speed lines build during free fall and fade under the chute. Every touchdown on the board makes a metallic crash sound, including safe landings. The sound has no effect on scoring.
+
+Use the music button to mute or unmute. The overhead camera and the reduced motion setting on your device hide the speed lines. The engine and impact sounds use Strada’s MIT-licensed sonic-power and sonic-foley modules.
+
 ## Controls
 
 - **W / ↑** — accelerate down the ramp or extend your glide

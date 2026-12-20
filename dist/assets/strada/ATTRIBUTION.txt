@@ -23,3 +23,7 @@ Source adaptations
 Three.js r180 is bundled separately. See ../../vendor/THREE-LICENSE.txt.
 The scoring markings, launch profile, game rules, canopy and HUD belong to
 the CARTS game implementation. No GTA art, audio or map files are included.
+
+Audio from the same Strada revision (MIT)
+- src/sonic-power.js provides the Corsa 6S power unit and impulse responses.
+- src/sonic-foley.js provides the contact sound bank.

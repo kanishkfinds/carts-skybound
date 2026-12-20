@@ -42,7 +42,7 @@ test('free fall has an unbroken arc, progressive drag, and no uncommanded canopy
   if(p.y>peak){peak=p.y;peakTime=p.launch}
  }
  assert.ok(peakTime>1&&peakTime<1.2&&peak>C.LIP+5);
- assert.equal(p.stage,'out');assert.equal(p.points,0);
+ assert.equal(p.stage,'out');assert.equal(p.points,0);assert.ok(!p.touchdown);
 });
 test('a tap just before launch waits for the apex and tension builds over 0.78 s',()=>{
  const s=launch(true),p=s.players[0];
@@ -58,7 +58,7 @@ test('both directions can score five with an early tap or a delayed free fall',(
   const s=launch(),p=s.players[0];
   advance(s,{},Math.ceil(delay/C.STEP));advance(s,{chute:true});advance(s,{},1440);
   for(const r of s.players){
-   assert.equal(r.stage,'landed');assert.equal(r.points,5);assert.equal(r.y,C.TOP);
+   assert.equal(r.stage,'landed');assert.equal(r.points,5);assert.ok(r.touchdown);assert.equal(r.y,C.TOP);
   }
   near(p.z,-s.players[1].z);
  }

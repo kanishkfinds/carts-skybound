@@ -152,7 +152,7 @@ function fly(p,input,dt,wind){
  p.x+=dx*fraction;p.y+=dy*fraction;p.z+=dz*fraction;
  if(crosses){
   if(padAt(p.x,p.z)){
-   p.y=TOP;
+   p.y=TOP;p.touchdown=true;
    if(!p.chute||p.vy< -10||lift<.65){
     p.stage='out';p.chute=p.armed=false;p.crash=true;p.speed=0;return;
    }
