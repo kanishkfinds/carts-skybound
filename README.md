@@ -6,6 +6,8 @@ Launch a parachute-equipped car from one of two opposing 300 m ramps and land on
 
 ## Quick start
 
+Select **Play with bots** to start the default four-driver free-for-all against three bots. Choose **Teams** for a 2v2 match or **Duel** for a single opponent. Multiplayer rooms remain available beneath the bot button.
+
 Use a modern browser with WebGL 2. The game loads modules and binary assets over HTTP or HTTPS. To play locally, run this from the extracted project folder.
 
 ```sh

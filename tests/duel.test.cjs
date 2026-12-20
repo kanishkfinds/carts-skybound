@@ -46,7 +46,7 @@ function driver(name,hash=''){
 }
 test('room code, guest admission, host start, input, state, rematch and disconnect',async()=>{
  const host=driver('Sam'),guest=driver('Kai'),late=driver('Lee');
- host.read('rounds=3');host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
+ host.read('rounds=3');host.read("mode='duel';syncMode()");host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
  const code=host.ids.hostCode.value;
  assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);assert.equal(host.ids.startDuel.disabled,true);
  host.ids.startDuel.onclick();assert.equal(host.read('playing'),false);
@@ -92,7 +92,7 @@ test('duels last 3, 5 and 7 attempts, without computer drivers or hidden scores'
 });
 test('a guest tap between host frames survives the release packet and clears on rematch',async()=>{
  const host=driver('Sam'),guest=driver('Kai');
- host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
+ host.read("mode='duel';syncMode()");host.ids.online.onclick();host.ids.createDuel.onclick();await settle();
  guest.join(host.ids.hostCode.value);await settle();host.ids.startDuel.onclick();await settle();
  host.read("game.phase='active';inputs[1]={up:true};for(let i=0;i<990;i++)Carts.step(game,inputs,Carts.STEP)");
  assert.equal(host.read('game.players[1].stage'),'air');
@@ -123,4 +123,11 @@ test('variable frame times and 30, 60 and 144 Hz displays produce the same run a
  for(const intervals of [[1000/30],[1000/144],[5,73,17,125,240,12,8]]){
   assert.deepEqual(run(intervals),a);
  }
+});
+test('Play with bots starts a four-driver free-for-all by default',()=>{
+ const d=driver('Sky');
+ d.ids.practice.onclick();
+ assert.equal(d.read('game.mode'),'ffa');
+ assert.deepEqual(d.read('game.players').map(p=>p.bot),[false,true,true,true]);
+ assert.equal(d.read('role'),'solo');
 });

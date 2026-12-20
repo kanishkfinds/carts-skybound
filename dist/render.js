@@ -209,7 +209,7 @@ function init({maps,data},renderer){
     aim.set(px-(mobile ? .14 : .47),py+1.78,pz-1.42);
    }
    const shift=mobile||overview?0:Math.min(.155,210/width);
-   camera.setViewOffset(width,height,shift*width,mobile&&!overview?height*.27:0,width,height);
+   camera.setViewOffset(width,height,shift*width,mobile&&!overview?height*.315:0,width,height);
   }else if(watching){
    eye.set(6*dir,29,15*dir);aim.set(0,10,0);focus.set(0,10,0);desiredFov=64;
   }else if(cam){
@@ -269,7 +269,7 @@ try{
  window.Arena.draw(null,0,0,false,performance.now()/1000);
  if(shaderError)throw Error('Could not compile the arena shaders on this device.');
  await import('./effects.js?v=5');
- await import('./app.js?v=6');
+ await import('./app.js?v=7');
  loading.hidden=true;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loading.hidden=false;loading.textContent='Graphics interrupted. Restoring the arena…'});
  canvas.addEventListener('webglcontextrestored',()=>location.reload());

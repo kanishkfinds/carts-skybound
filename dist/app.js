@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let mode='duel',rounds=5,game=null,playing=false,me=0,cam=0,role='solo',peers=new Map(),pending=null,guestPC=null,guestChannel=null,localBC=null,localId='',localHost='',localSlots=new Map(),lastTick=performance.now(),acc=0,lastNet=0,lastPhase='',lastStage='',audioOn=true,audioCtx=null,impactRound=0;
+let mode='ffa',rounds=5,game=null,playing=false,me=0,cam=0,role='solo',peers=new Map(),pending=null,guestPC=null,guestChannel=null,localBC=null,localId='',localHost='',localSlots=new Map(),lastTick=performance.now(),acc=0,lastNet=0,lastPhase='',lastStage='',audioOn=true,audioCtx=null,impactRound=0;
 const inputs=[{},{},{},{}];const own={up:false,down:false,left:false,right:false,chute:false};
 const safeName=v=>String(v||'Driver').trim().slice(0,16)||'Driver';
 const toast=s=>{$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2800)};
@@ -11,7 +11,7 @@ function syncMode(){
  $('drivers').textContent=two?'2 DRIVERS':'4 DRIVERS';
  $('online').innerHTML=two?'1V1 ROOM <span>→</span>':'MULTIPLAYER ROOM <span>＋</span>';
  $('practice').innerHTML=two?'PRACTICE VS BOT <span>▶</span>':'PLAY WITH BOTS <span>▶</span>';
- $('modeHint').textContent=two?'Create a code or join a friend on another device.':'Invite up to three friends. Bots fill open seats.';
+ $('modeHint').textContent=two?'Create a code or join a friend on another device.':'Race against three bots or invite friends to a room.';
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));document.querySelectorAll('[data-rounds]').forEach(b=>b.classList.toggle('active',+b.dataset.rounds===rounds))}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;syncMode()});
 document.querySelectorAll('[data-rounds]').forEach(b=>b.onclick=()=>{rounds=+b.dataset.rounds;syncMode()});
