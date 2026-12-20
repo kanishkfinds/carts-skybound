@@ -118,7 +118,7 @@ function fly(p,input,dt,wind){
  if(p.armed&&p.vy<=0)p.chute=true;
  if(p.chute)p.inflate=Math.min(1,p.inflate+dt/OPEN_TIME);
  const lift=smooth(p.inflate);
- const trim=Number(!!input.up)-Number(!!input.down);
+ const trim=Number(!!input.up)-Number(p.chute&&!!input.down);
  const free=1-lift;
  const vx=p.vx,vy=p.vy,vz=p.vz;
  const flow=Math.hypot(vx-wind,vy,vz);

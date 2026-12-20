@@ -113,14 +113,20 @@ test('the course has a 602 m gap on each side and a 19 m board',()=>{
  const s=launch();
  for(const p of s.players)near(Math.abs(p.z)+p.speed*p.launch,602,.001);
 });
-test('opposite pitch controls complete flips and canopy tension levels the car',()=>{
- for(const input of [{up:true},{down:true}]){
-  const s=launch(),p=s.players[0];
-  advance(s,input,420);
-  assert.ok(p.pitch*(input.up?-1:1)>2*Math.PI);
-  advance(s,{chute:true},240);
-  assert.ok(Math.abs(Math.sin(p.pitch))<.06);
- }
+test('S has no effect in free fall and still slows the open chute',()=>{
+ const neutral=launch(),braking=structuredClone(neutral);
+ advance(neutral,{},300);advance(braking,{down:true},300);
+ assert.deepEqual(braking,neutral);
+ advance(neutral,{chute:true},150);advance(braking,{chute:true},150);
+ advance(neutral,{},60);advance(braking,{down:true},60);
+ assert.ok(braking.players[0].speed<neutral.players[0].speed);
+});
+test('W completes a forward flip and canopy tension levels the car',()=>{
+ const s=launch(),p=s.players[0];
+ advance(s,{up:true},420);
+ assert.ok(p.pitch< -2*Math.PI);
+ advance(s,{chute:true},240);
+ assert.ok(Math.abs(Math.sin(p.pitch))<.06);
 });
 test('left and right bend the trajectory symmetrically',()=>{
  const a=launch(),b=launch();

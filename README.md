@@ -28,7 +28,7 @@ Use the music button to mute or unmute. The overhead camera and the reduced moti
 ## Controls
 
 - **W / ↑** — accelerate, flip forward in free fall or extend your glide
-- **S / ↓** — brake, flip backward in free fall or slow your glide
+- **S / ↓** — brake on the ramp or after landing, or slow your glide under the chute
 - **A/D or ←/→** — steer
 - **Space** — arm the parachute on ascent or open it during free fall
 - **C** — change between chase and tactical camera
@@ -37,7 +37,7 @@ Use the music button to mute or unmute. The overhead camera and the reduced moti
 
 Hold **W** for the full run down the ramp. Release it when the car leaves the lip. Tap **Space** during the climb to open the chute at the top of the arc. You can also arm it in the final 15 m of the ramp. For a longer free fall, wait until the car starts descending before you tap. The canopy needs about 0.8 seconds to inflate. Opening too close to the target can cause a crash.
 
-Before the chute opens, hold **W** or **S** to rotate forward or backward. **A/D** turn and bank the car. Opening the chute levels the car.
+Before the chute opens, hold **W** to flip forward. **A/D** turn and bank the car. Opening the chute levels the car.
 
 Steer gently against the wind. The map previews a glide with the controls released. White shows touchdown, green predicts a braked stop and orange predicts a coasting stop. Other cars can change the outcome. At normal glide speed you can slide about 11 m across the 19 m board. Hold **S** on touchdown to shorten the slide. On a touch screen, use **Drive**, **Chute**, the steering arrows and **Brake**.
 
