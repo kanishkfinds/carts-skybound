@@ -191,12 +191,20 @@ function createServer({
   for(const [key,b] of budgets)if(b.until<=now)budgets.delete(key);
  },Math.min(1000,graceMs,idleMs));
  function close(){clearInterval(tick);clearInterval(sweep);return io.close()}
- return {httpServer,close,rooms};
+ return {httpServer,close,rooms,connections:()=>io.engine.clientsCount};
 }
 module.exports={createServer};
 if(require.main===module){
  const app=createServer();
  const port=Number(process.env.PORT||3000);
- app.httpServer.listen(port,'0.0.0.0',()=>console.log('CARTS listening on port',port));
+ app.httpServer.listen(port,process.env.BIND_ADDRESS||'0.0.0.0',()=>console.log('CARTS listening on port',port));
+ if(process.env.CARTS_MONITOR==='1'){
+  let previous='';
+  setInterval(()=>{
+   const current=app.connections()+' connections, '+app.rooms.size+' rooms';
+   if(current!==previous)console.log(current);
+   previous=current;
+  },3000).unref();
+ }
  process.once('SIGTERM',()=>app.close());
 }

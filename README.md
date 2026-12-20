@@ -66,9 +66,31 @@ Each room has two human seats. **Duel** is 1v1. In **Teams** each person has a b
 2. Open the invite and choose **Join**, or enter the code in Multiplayer Room. Both players choose **Ready to Play**. The same server countdown starts for both.
 3. Both players can vote for a rematch after results. Leave deliberately with the lobby button or Esc. A dropped connection pauses play. Keep the same tab open or reload it to reclaim the seat within 45 seconds of server detection. Closing the tab can lose the session.
 
+## Host on your Linux PC
+
+You can keep the game on GitHub Pages and run online matches at home. No Render deployment or config.js edit is needed. Your PC must stay awake and online. Only the host needs [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel). The game API becomes publicly reachable, including room creation. Share invitations with trusted friends. A link contains your public Tailscale machine and network DNS names. Use a non-personal machine name if desired.
+
+On a desktop Linux system with systemd, Git, Python 3, curl and sudo, run the following once as your regular user. If you already have an up-to-date checkout, just run the last line from its root.
+
+```bash
+mkdir -p "$HOME/Documents/ChatGPT"
+cd "$HOME/Documents/ChatGPT"
+git clone https://github.com/kanishkfinds/carts-skybound.git carts-pc
+cd carts-pc
+bash start-server.sh
+```
+
+1. Follow the terminal prompts. The launcher can install Node and npm on apt-based systems and uses a private Node 22 runtime if the system version is too old. It offers the official Tailscale installer if needed. Review and approve installation, sign in to Tailscale and follow its Funnel authorization link. If asked, enable MagicDNS and HTTPS certificates. Rerun the launcher if the first run ends while waiting for authorization.
+2. Bookmark the GitHub Pages game URL printed in your terminal, including its **#host=** fragment. Open the printed health URL from a phone on mobile data. Wait for DNS and certificate provisioning if needed. Expect `{"ok":true,"protocol":1}`.
+3. Start a Duel from the bookmarked game URL. Use **Copy Link** so your friend gets both the server and room code. A code alone works only when both players opened the same host URL. Never share a Tailscale sign-in or approval URL. Test a match from two networks.
+4. Use `bash start-server.sh status` for health, latest connection counts and tunnel information. Use `bash start-server.sh logs` for service logs. Counts are logged when they change. If Funnel fails, check `sudo tailscale funnel status`, your account permissions and sign-in state. Some networks block port 8443. Polling cannot bypass a blocked port.
+5. Use `bash start-server.sh stop` to turn off the game's Funnel and disable the game service. To update from this checkout run `git pull --ff-only && bash start-server.sh` between matches. Restarting clears rooms.
+
+The launcher copies only server code, dependencies and the simulation to `~/.local/share/carts-skybound`. The user service `~/.config/systemd/user/carts-skybound.service` restarts after crashes and runs at boot using loginctl linger. Tailscale runs as a system service and keeps the background Funnel. Reserve loopback port 39731 for this game and HTTPS port 8443 for its Funnel. Stop the Funnel before repurposing the local port. The stop command leaves Tailscale and user lingering enabled because other services may rely on them. The self-hosted browser test uses `TEST_PC=1 node test/browser.cjs` from server with Playwright installed. It checks host and invite selection against a local substitute for the tunnel.
+
 ## Deploy the multiplayer server
 
-GitHub Pages serves the static game. A separate, single Node.js instance runs matches. An empty `dist/config.js` URL disables online rooms and leaves bot play available. The server imports the same `dist/engine.js` as the game. **Deploy from the repository root** so both files exist.
+GitHub Pages serves the static game. A separate, single Node.js instance runs matches. Without a host link, an empty `dist/config.js` URL disables online rooms and leaves bot play available. The server imports the same `dist/engine.js` as the game. **Deploy from the repository root** so both files exist.
 
 ### Render
 

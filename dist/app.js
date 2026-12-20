@@ -44,8 +44,13 @@ $('helpBtn').onclick=()=>show('help');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{show(b.dataset.close,false);if(b.dataset.close==='duelRoom'&&!playing)closeNetwork()});
 let room=null,paused=false;
 const net=window.MatchNetwork;
-const sessionKey='carts-skybound-v10';
-const duelStatus=msg=>$('duelStatus').textContent=msg;
+// Keep self-hosted invitations scoped to this URL and this server's recovery token.
+const params=new URLSearchParams(location.hash.slice(1));
+const machine=params.get('host')||'';
+const homeHost=/^[a-z0-9][a-z0-9-]{0,62}\.[a-z0-9][a-z0-9-]{0,62}\.ts\.net$/.test(machine)?machine:'';
+const homeHash=homeHost?'#host='+homeHost:'';
+const sessionKey='carts-skybound-v10'+homeHash;
+const duelStatus=msg=>$('duelStatus').textContent=msg+(homeHost?' · '+homeHost:'');
 const modeName=m=>({duel:'Duel',ffa:'Free-for-all',team:'Teams'})[m];
 function closeNetwork(){
  room?.close();room=null;role='solo';me=0;paused=false;
@@ -113,7 +118,7 @@ function openRoom(action){
  $('startDuel').textContent='CONNECTING…';
  try{
   room=net.connect({
-   url:window.CARTS_SERVER_URL,key:sessionKey,request:{action,code,name,rounds,mode},
+   url:homeHost?'https://'+homeHost+':8443':window.CARTS_SERVER_URL,key:sessionKey,request:{action,code,name,rounds,mode},
    onStatus:message=>connection(message,message!=='Connected'),
    onLobby:showRoster,
    onSnapshot(state,fresh){
@@ -135,7 +140,7 @@ async function shareRoom(link){
  const code=$('hostCode').value;
  if(!code)return;
  const url=new URL(location.href);
- url.search='';url.hash='room='+code;
+ url.search='';url.hash=(homeHash?homeHash+'&':'')+'room='+code;
  const value=link?url.href:code;
  show('copyFallback',false);
  try{
@@ -153,11 +158,12 @@ $('startDuel').onclick=()=>room?.ready();
 $('online').onclick=()=>showDuelMenu();
 function restoreRoom(){
  const inviteCode=net.normalize(new URLSearchParams(location.hash.slice(1)).get('room'));
+ if(params.has('host')&&!homeHost){showDuelMenu('Invalid self-hosted server link.');return}
  if(net.valid(inviteCode)){
   showDuelMenu('Invite ready. Check your name and tap Join.');
   show('createDuel',false);$('duelTitle').textContent='Join room';
   $('duelCode').value=inviteCode;
-  history.replaceState(null,'',location.pathname+location.search);
+  history.replaceState(null,'',location.pathname+location.search+homeHash);
  }else if(net.saved(sessionKey))openRoom('resume');
 }
 $('practice').onclick=()=>{closeNetwork();me=0;role='solo';startMatch();};

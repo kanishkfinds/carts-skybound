@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {createServer}=require('../index');
 const dist=path.resolve(__dirname,'../../dist');
 const base='http://127.0.0.1:8080/';
+const home=process.env.TEST_PC?'#host=pc.example.ts.net':'';
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
  const app=createServer({origins:[base]});
@@ -18,6 +19,9 @@ async function main(){
     const file=new URL(route.request().url()).pathname.slice(1)||'index.html';
     const js=body=>route.fulfill({contentType:'text/javascript',body});
     if(file==='config.js')return js('window.CARTS_SERVER_URL='+JSON.stringify(server));
+    // Assert the chosen Funnel origin, forwarding only in the test to the local backend.
+    if(home&&file==='multiplayer.js')return js(fs.readFileSync(path.join(dist,file),'utf8')+
+     '\nconst realIO=window.io;window.io=(url,opts)=>{if(url!=="https://pc.example.ts.net:8443")throw Error("Wrong PC");return realIO(window.CARTS_SERVER_URL,opts)};');
     if(file==='render.js')return js("window.Arena={available:true,draw(){}};document.getElementById('loading').hidden=true;await import('./app.js')");
     if(file==='app.js')return js(fs.readFileSync(path.join(dist,file),'utf8')+"\nwindow.qa=()=>({game,me,paused,transport:room?.transport});");
     if(!fs.existsSync(path.join(dist,file)))return route.fulfill({status:404});
@@ -27,13 +31,13 @@ async function main(){
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
    await p.goto(url);await p.waitForFunction(()=>window.qa);return p;
   }
-  const host=await open(base,false);
+  const host=await open(base+home,false);
   await host.click('[data-mode="duel"]');await host.click('#online');await host.click('#createDuel');
   await host.waitForFunction(()=>qa().transport==='websocket'&&document.querySelector('#hostCode').value);
   const code=await host.inputValue('#hostCode');
   await host.click('#copyLink');
   const url=await host.evaluate(()=>navigator.clipboard.readText());
-  assert.equal(url,base+'#room='+code);
+  assert.equal(url,base+(home?home+'&':'#')+'room='+code);
   const guest=await open(url,true);
   assert.equal(await guest.inputValue('#duelCode'),code);
   await guest.click('#joinDuel');

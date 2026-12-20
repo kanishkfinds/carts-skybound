@@ -50,3 +50,14 @@ test('Play with bots starts a four-driver free-for-all by default',()=>{
  assert.deepEqual(d.read('game.players').map(p=>p.bot),[false,true,true,true]);
  assert.equal(d.read('role'),'solo');
 });
+test('PC invites retain the selected server, reject other domains and isolate sessions',()=>{
+ const a=driver('Guest','#host=cart-pc.sample.ts.net&room=K7M2');
+ assert.equal(a.ids.duelCode.value,'K7M2');
+ assert.equal(a.read('homeHash'),'#host=cart-pc.sample.ts.net');
+ assert.notEqual(a.read('sessionKey'),driver('Solo').read('sessionKey'));
+ for(const host of ['example.org','cart.home.ts.net.example.org','user@pc.home.ts.net','pc.home.ts.net:444']){
+  const b=driver('Guest','#host='+host+'&room=K7M2');
+  assert.equal(b.read('homeHost'),'');
+  assert.match(b.ids.duelStatus.textContent,/Invalid/);
+ }
+});
