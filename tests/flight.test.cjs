@@ -174,3 +174,24 @@ test('holding S during a steady glide slows gradually to 50 km/h and releasing r
  advance(s,{},480);
  near(p.speed*3.6,75.6,.02);
 });
+test('wind draws both compass directions and all eleven strengths within bounds',()=>{
+ for(const sign of [-1,1])for(let i=0;i<11;i++){
+  const values=[sign<0?0:.999,(i+.5)/11];
+  assert.equal(C.crosswind(()=>values.shift()),sign*(6+i)/100);
+ }
+});
+test('the same crosswind moves cars on opposite ramps in the same world direction',()=>{
+ for(const speed of [.06,.11,.16])for(const direction of [-1,1]){
+  const s=duel();s.wind=speed*direction;
+  const starts=s.players.map(p=>p.x);
+  for(let i=0;i<36*C.STEP**-1;i++){
+   C.step(s,s.players.map(p=>({up:p.stage==='ramp',chute:p.launch>.2,down:p.stage==='landed'})),C.STEP);
+  }
+  assert.equal(s.wind,speed*direction);
+  for(const p of s.players){
+   assert.equal(p.stage,'landed');
+   const drift=direction*(p.x-starts[p.id]);
+   assert.ok(drift>speed*23&&drift<speed*26);
+  }
+ }
+});

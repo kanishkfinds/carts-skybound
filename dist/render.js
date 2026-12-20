@@ -127,11 +127,15 @@ function init({maps,data},renderer){
   actors.push({...model,group,chute,patch,fabric});
  }
  const demo=C.create(),hero=demo.players[0];
- hero.run=205;hero.z=hero.run-C.GAP-C.END;hero.y=C.roadY(hero.run);
+ // Park on a straight grade. Match both the height and the wheel plane.
+ hero.run=165;
+ hero.z=hero.run-C.GAP-C.END;
+ hero.y=C.roadY(hero.run);
+ hero.pitch=Math.atan(C.slope(hero.run));
  let last=0,width=0,height=0,aspect=1,oldKind='',fov=56;
  const eye=V(),aim=V(),look=V(),focus=V(),offset=V(),anchor=V();
  function draw(state,me,cam,playing,time){
-  const game=state||demo,overview=!playing&&document.body.classList.contains('overview');
+  const game=state||demo;
   if(!playing)me=0;
   const mobile=innerWidth<=620;
   if(width!==innerWidth||height!==innerHeight){
@@ -144,11 +148,11 @@ function init({maps,data},renderer){
   const p=game.players[me],dir=p.dir;
   const watching=playing&&(p.stage==='out'||game.phase==='intermission'||game.phase==='finished');
   const quick=tier>=2;
-  scene.fog.density=overview ? .00046:.00086;
+  scene.fog.density=.00086;
   renderer.shadowMap.autoUpdate=!quick;
   for(let i=0;i<actors.length;i++){
    const a=actors[i],r=game.players[i];
-   a.group.visible=!!r&&r.stage!=='out'&&(playing||overview||i===0);
+   a.group.visible=!!r&&r.stage!=='out'&&(playing||i===0);
    // At the far end of the course a car is smaller than a few pixels.
    // Its position remains available on the map.
    if(quick&&playing&&!watching&&r&&Math.abs(r.z-p.z)>440)a.group.visible=false;
@@ -158,7 +162,7 @@ function init({maps,data},renderer){
     a.paint.set(color);a.fabric.material.color.set(color);
    }
    if(!a.group.visible)continue;
-   const detailed=i===me&&!quick&&!overview&&!watching&&!cam&&
+   const detailed=i===me&&!quick&&!watching&&!cam&&
     (!playing||(r.stage==='ramp'&&tier===0&&r.speed<38));
    const model=detailed?high:low;
    a.root.children[0].geometry=model.body;
@@ -196,20 +200,13 @@ function init({maps,data},renderer){
   focus.set(px,py,pz);
   let desiredFov=56;
   if(!playing){
-   if(overview){
-    const portrait=aspect<1.25;
-    desiredFov=portrait?57:49;
-    const size=C.END+C.GAP+C.APRON;
-    if(portrait)eye.set(.16,1.66,1.58).multiplyScalar(size);
-    else eye.set(1.43,1.12,.23).multiplyScalar(size*Math.max(1,1.66/aspect));
-    aim.set(0,85,0);
-   }else{
-    desiredFov=mobile?67:(aspect<1.5?57:49);
-    eye.set(px+(mobile?1.12:2.18)+.11*Math.sin(time*.18),py+4.84,pz+6.1);
-    aim.set(px-(mobile ? .14 : .47),py+1.78,pz-1.42);
-   }
-   const shift=mobile||overview?0:Math.min(.155,210/width);
-   camera.setViewOffset(width,height,shift*width,mobile&&!overview?height*.315:0,width,height);
+   desiredFov=mobile?61:(aspect<1.5?54:48);
+   const follow=mobile?7.6:6.5;
+   const roadBehind=C.roadY(hero.run-follow);
+   eye.set(px+(mobile?1.5:2.9),roadBehind+(mobile?3.8:3.1),pz+follow);
+   aim.set(px-.34,py+1.05,pz-.86);
+   const shift=mobile?0:Math.min(.21,280/width);
+   camera.setViewOffset(width,height,shift*width,mobile?height*.26:0,width,height);
   }else if(watching){
    eye.set(6*dir,29,15*dir);aim.set(0,10,0);focus.set(0,10,0);desiredFov=64;
   }else if(cam){
@@ -269,7 +266,7 @@ try{
  window.Arena.draw(null,0,0,false,performance.now()/1000);
  if(shaderError)throw Error('Could not compile the arena shaders on this device.');
  await import('./effects.js?v=5');
- await import('./app.js?v=8');
+ await import('./app.js?v=9');
  loading.hidden=true;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loading.hidden=false;loading.textContent='Graphics interrupted. Restoring the arena…'});
  canvas.addEventListener('webglcontextrestored',()=>location.reload());

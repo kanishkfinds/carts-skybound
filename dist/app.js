@@ -13,11 +13,6 @@ function syncMode(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));document.querySelectorAll('[data-rounds]').forEach(b=>b.classList.toggle('active',+b.dataset.rounds===rounds))}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;syncMode()});
 document.querySelectorAll('[data-rounds]').forEach(b=>b.onclick=()=>{rounds=+b.dataset.rounds;syncMode()});
-$('overview').onclick=()=>{
- const on=document.body.classList.toggle('overview');
- $('overview').innerHTML=on?'← Back to setup':'<span>◎</span> View arena';
- Arena.snap=true;
-};
 const show=(id,v=true)=>$(id).hidden=!v;
 let queuedChute=false,scoreKey='';
 function press(key){
@@ -169,7 +164,7 @@ function renderHUD(){
  const steer=touch?'◀ / ▶':'A / D',chute=touch?'CHUTE':'SPACE';
  if(!game)return;const p=game.players[me]||game.players[0];$('round').textContent=game.round+' / '+game.rounds;
  $('clock').textContent='00:'+Math.ceil(Math.max(0,game.timer)).toString().padStart(2,'0');
- $('wind').textContent='WIND '+Math.abs(game.wind).toFixed(1)+' m/s '+(game.wind*p.dir>=0?'→':'←');
+ $('wind').textContent=(game.wind>0?'E ':'W ')+Math.abs(game.wind).toFixed(2)+' m/s '+(game.wind*p.dir>=0?'→':'←');
  $('phaseText').textContent=game.phase==='countdown'?'GET READY':game.phase==='intermission'?'ATTEMPT COMPLETE':game.phase==='finished'?'MATCH COMPLETE':'IN PLAY';
  $('speed').textContent=Math.round(p.speed*3.6);$('speedFill').style.width=Math.min(100,p.speed/Carts.MAX*100)+'%';$('altitude').textContent=Math.max(0,Math.round(p.y-Carts.TOP))+' m';$('chute').textContent=p.chute?(p.inflate<1?'OPENING':'DEPLOYED'):p.armed?'ARMED':p.stage==='landed'?'RELEASED':'STOWED';$('chute').style.color=p.chute?'#54e6bd':'';
  const guide=Carts.landingGuide(p,game.wind);

@@ -6,9 +6,9 @@
 #loading span,.intro b,.footnote a{color:var(--mint)}
 #loading progress{width:225px;height:6px;accent-color:var(--mint)}
 #loading small{letter-spacing:2px;font-size:11px}
-#loading button,#overview{display:flex;align-items:center;gap:9px;border-radius:5px;border:1px solid #bcded867;background:#0c1e26c9;padding:10px 16px;font-size:13px;font-weight:750}
-#overview span{font-size:19px;color:var(--mint)}
-#overview:hover{background:#1d383d}
+#loading button{display:flex;align-items:center;gap:9px;border-radius:5px;border:1px solid #bcded867;background:#0c1e26c9;padding:10px 16px;font-size:13px;font-weight:750}
+
+
 .vignette{background:linear-gradient(155deg,#031324ad,transparent 42%),linear-gradient(0deg,#040c18b0,transparent 24%)}
 .lobby{padding:78px 4vw 94px;gap:2vw;grid-template-columns:1fr minmax(312px,364px)}
 .intro{position:absolute;left:4vw;top:17%;text-shadow:0 2px 12px #061622a6}
@@ -19,9 +19,9 @@
 .setup .label{margin:12px 0 6px}
 .setup .mode{min-height:90px;padding:12px}
 .controlstrip{left:4vw;right:auto;gap:22px;padding:13px 18px;bottom:3.5vh}
-.overview .setup,.overview .controlstrip,.overview .intro>*:not(button){display:none}
-.overview .intro{top:auto;bottom:5%;left:50%;transform:translateX(-50%)}
-.overview .vignette{background:none}
+
+
+
 .playing .targethint{bottom:104px}
 .playing #header{padding:12px 4vw}
 .playing #hud{top:55px}
@@ -42,8 +42,7 @@ body.playing{overflow:hidden;touch-action:none}
  .lobby{grid-template-columns:1fr;padding:78px 4vw 24px;gap:16px}
  .intro{position:static;padding:0;min-height:clamp(254px,40svh,405px)}
  .intro h1{font-size:42px;margin:6px 0}.intro>p{font-size:13px;margin-bottom:8px}
- #overview{padding:5px 11px;font-size:12px}
- .overview .intro{position:fixed;min-height:0}
+
  .setup{grid-column:1;padding:17px}.controlstrip{padding:10px;gap:8px;position:static}
  .playing .targethint{bottom:225px;padding:6px 9px}.playing .targethint b{font-size:12px}.playing .targethint small{font-size:10px}
  .playing .clock>span{font-size:21px}.playing .clock small{font-size:9px}
@@ -96,7 +95,7 @@ body.playing{overflow:hidden;touch-action:none}
 #loading progress{width:min(65vw,54vh,560px);height:10px}
 #loading small{font-size:clamp(10px,1vw,16px)}
 :root{--menu-scale:1.5}
-.setup,.modal,#overview,#loading button,.header-right button,#camera{zoom:var(--menu-scale)}
+.setup,.modal,#loading button,.header-right button,#camera{zoom:var(--menu-scale)}
 .modal{max-height:calc(92dvh / var(--menu-scale));max-width:calc((100vw - 40px) / var(--menu-scale));overscroll-behavior:contain}
 .modal h2{padding-right:30px}
 .modal .resultrow span{min-width:0;overflow-wrap:anywhere}

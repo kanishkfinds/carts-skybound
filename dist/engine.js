@@ -29,12 +29,17 @@ function makeRacer(i,name=NAMES[i],bot=i>0) {
  const dir=i%2?-1:1;
  return {id:i,name,bot,color:COLORS[i],total:0,history:[],dir,run:0,x:dir*(i<2?-3:3),y:roadY(0),z:-dir*(GAP+END),heading:dir===1?0:Math.PI,vx:0,vz:0,vy:0,speed:0,flip:0,flipRate:0,pitch:Math.atan(slope(0)),roll:0,steer:0,spin:0,armed:false,airBrake:0,inflate:0,compression:0,springSpeed:0,chute:false,stage:'ramp',points:0,settled:0,launch:0,hit:0};
 }
+// Only the host (or solo simulation) draws wind, once per attempt.
+function crosswind(random=Math.random){
+ const direction=random()<.5?-1:1;
+ return direction*(6+Math.floor(random()*11))/100;
+}
 function create(mode='ffa',rounds=5,names=NAMES,bots=[false,true,true,true]){
- return {mode,rounds,round:1,phase:'countdown',timer:3,time:0,wind:.1,players:Array.from({length:mode==='duel'?2:4},(_,i)=>({...makeRacer(i,names[i]||NAMES[i],bots[i]??true),color:COLORS[mode==='team'?i%2:i]})),finishDelay:0};
+ return {mode,rounds,round:1,phase:'countdown',timer:3,time:0,wind:crosswind(),players:Array.from({length:mode==='duel'?2:4},(_,i)=>({...makeRacer(i,names[i]||NAMES[i],bots[i]??true),color:COLORS[mode==='team'?i%2:i]})),finishDelay:0};
 }
 function startRound(s){
  s.phase='countdown';s.timer=3;s.time=0;s.finishDelay=0;
- s.wind=[.1,-.2,.3,-.1,.2][(s.round-1)%5];
+ s.wind=crosswind();
  s.players=s.players.map((p,i)=>({...makeRacer(i,p.name,p.bot),color:p.color,total:p.total,history:p.history}));
 }
 function scoreAt(p){return p.stage==='landed'?(padAt(p.x,p.z)?.score||0):0;}
@@ -292,6 +297,6 @@ function motion(){
  }
  return {save:s=>copy(previous,s),sample:(s,t)=>between(previous,s,t),push,play};
 }
-const api={landingGuide,RADIUS,motion,STEP,HALF_WIDTH,APRON,LIP,OPEN_TIME,COLORS,NAMES,RINGS,GAP,EDGE,slope,END,TOP,MAX,clamp,roadY,padAt,create,step,standings,startRound};
+const api={crosswind,landingGuide,RADIUS,motion,STEP,HALF_WIDTH,APRON,LIP,OPEN_TIME,COLORS,NAMES,RINGS,GAP,EDGE,slope,END,TOP,MAX,clamp,roadY,padAt,create,step,standings,startRound};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Carts=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

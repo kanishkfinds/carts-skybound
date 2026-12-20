@@ -2,7 +2,7 @@
 
 **[▶ Play CARTS Skybound in your browser](https://kanishkfinds.github.io/carts-skybound/)**
 
-Launch a parachute-equipped car from one of two opposing 300 m ramps and land on a 19 m circular target 602 m from either launch lip above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all. Select **View arena** for an overhead look at both launch points.
+Launch a parachute-equipped car from one of two opposing 300 m ramps and land on a 19 m circular target 602 m from either launch lip above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all.
 
 ## Quick start
 
@@ -41,7 +41,7 @@ Hold **W** for the full run down the ramp. Release it when the car leaves the li
 
 Before the chute opens, hold **W** to flip forward. **A/D** turn and bank the car. Opening the chute levels the car.
 
-Steer gently against the wind. The map previews a glide with the controls released. White shows touchdown, green predicts a braked stop and orange predicts a coasting stop. Other cars can change the outcome. At normal glide speed you can slide about 11 m across the 19 m board. Hold **S** on touchdown to shorten the slide. On a touch screen, use **Drive**, **Chute**, the steering arrows and **Brake**.
+Each attempt draws a new crosswind of 0.06–0.16 m/s toward the east or west. Everyone in a room gets the same wind for that attempt. The HUD shows **E** or **W** and an arrow relative to your starting ramp. Steer gently against the arrow. The map previews a glide with the controls released. White shows touchdown, green predicts a braked stop and orange predicts a coasting stop. Other cars can change the outcome. At normal glide speed you can slide about 11 m across the 19 m board. Hold **S** on touchdown to shorten the slide. On a touch screen, use **Drive**, **Chute**, the steering arrows and **Brake**.
 
 The score uses the distance from the center of the target to the center of the car at the end of each attempt. If the center is precisely on a boundary, the inner ring wins.
 

@@ -109,7 +109,7 @@ test('variable frame times and 30, 60 and 144 Hz displays produce the same run a
   const d=driver('Test');
   d.ids.practice.onclick();
   return d.read(`
-   renderHUD=()=>{};Arena.draw=()=>{};lastTick=0;game.phase='active';
+   renderHUD=()=>{};Arena.draw=()=>{};lastTick=0;game.wind=.1;game.phase='active';
    own.up=true;own.chute=true;
    const pattern=${JSON.stringify(pattern)};
    for(let i=0,t=0;t<11301;i++){
@@ -146,6 +146,7 @@ for(const kind of ['ffa','team'])test(kind+' accepts three guests on one code, r
  h.ids.startDuel.onclick();await settle();
  for(const [i,g] of guests.entries()){
   assert.equal(g.read('me'),i+1);assert.equal(g.read('game.mode'),kind);
+  assert.equal(g.read('game.wind'),h.read('game.wind'));
   assert.equal(g.read('game.players.some(p=>p.bot)'),false);
   g.read("duel.send({type:'input',input:{"+['left','up','right'][i]+":true}})");
  }
