@@ -120,7 +120,7 @@ export function mountains(buf){
   for(let j=0;j<cols;j++){
    const r=505+1.17*offsets[j]+90*Math.cos(a*2);
    const height=elevation[row*cols+j]/32;
-   positions.push(Math.sin(a)*r,Math.min(j*31-10,height*.76-5),Math.cos(a)*r*1.68);
+   positions.push(Math.sin(a)*r,Math.min(j*31-10,height*.76-5),Math.cos(a)*r*2.58);
    if(i&&j){const q=i*cols+j;idx.push(q-cols-1,q-cols,q-1,q-1,q-cols,q)}
   }
  }

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {common,makeSky} from './sky.js?v=4';
-import {windMap,mountains,viaduct} from './models.js?v=4';
+import {windMap,mountains,viaduct} from './models.js?v=6';
 const V=(...a)=>new T.Vector3(...a);
 const mesh=(parent,g,m)=>{const obj=new T.Mesh(g,m);obj.receiveShadow=true;parent.add(obj);return obj};
 const uni=value=>({value});
@@ -99,17 +99,17 @@ function paintLane(c,n,C){
  for(let j=0;j<24;j++){c.fillRect(-6+j*.5,C.END-5+j%2*.5,.5,.5)}
 }
 function paintScore(c,n,C){
- c.translate(n/2,n/2);c.scale(n/76,n/76);
+ c.translate(n/2,n/2);c.scale(n/(2*C.RADIUS),n/(2*C.RADIUS));
  for(const r of [...C.RINGS].reverse()){
   c.beginPath();c.arc(0,0,r.r,0,2*Math.PI);c.fillStyle=r.color;c.fill();
-  c.strokeStyle='#fffbed';c.lineWidth=.27;c.stroke();
+  c.strokeStyle='#fffbed';c.lineWidth=.0675;c.stroke();
  }
  c.textAlign='center';c.textBaseline='middle';
  for(let i=0;i<5;i++){
   const ring=C.RINGS[i],d=i?(ring.r+C.RINGS[i-1].r)/2:0,k=[1,8,12,16,20][i];
-  c.fillStyle=i===0||i===4?'#141d2a':'#fff9ed';c.font='900 '+(i?4.8:8)+'px sans-serif';
+  c.fillStyle=i===0||i===4?'#141d2a':'#fff9ed';c.font='900 '+(i?1.2:2)+'px sans-serif';
   for(let j=0;j<k;j++){
-   c.fillText(String(ring.score),0,d+.25);
+   c.fillText(String(ring.score),0,d+.0625);
    c.rotate(2*Math.PI/k);
   }
  }
@@ -145,12 +145,12 @@ export function course(scene,C,maps,data){
  const other=span.clone();other.rotation.y=Math.PI;
  scene.add(span,other);
  const score=markings(2048,(c,n)=>paintScore(c,n,C));
- const top=mesh(scene,new T.CircleGeometry(38,192),asphalt(score,maps.chip,76,76));
+ const top=mesh(scene,new T.CircleGeometry(C.RADIUS,192),asphalt(score,maps.chip,2*C.RADIUS,2*C.RADIUS));
  top.rotation.x=-Math.PI/2;top.position.y=C.TOP;
  // Use the bridge finish on the edge of the scoring surface and its support.
- const edge=maps.bridges.clone();edge.repeat.set(36,1);edge.needsUpdate=true;
+ const edge=maps.bridges.clone();edge.repeat.set(9,1);edge.needsUpdate=true;
  const skirting=new T.MeshStandardMaterial({color:0x465568,roughness:.8,map:edge});
- const band=(r1,r2,h,y,m)=>{const b=mesh(scene,new T.CylinderGeometry(r1,r2,h,160,1,true),m);b.position.y=y;return b};
+ const band=(r1,r2,h,y,m)=>{const b=mesh(scene,new T.CylinderGeometry(r1/4,r2/4,h,160,1,true),m);b.position.y=y;return b};
  band(38,38,1.9,C.TOP-.95,skirting);
  band(38.04,38.04,.28,C.TOP-.39,new T.MeshStandardMaterial({color:0xff9623,emissive:0xb64904}));
  band(38,34,2,7.1,skirting);band(31,33,6.4,3,skirting);

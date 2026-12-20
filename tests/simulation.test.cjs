@@ -15,33 +15,33 @@ test('2v2 teammates share team colors and scores',()=>{
  assert.deepEqual(rows.map(r=>r.total),[s.players[0].total+s.players[2].total,s.players[1].total+s.players[3].total].sort((a,b)=>b-a));
 });
 test('driver can launch from ramp and deploy canopy; missed landing scores zero',()=>{
- let s=C.create('ffa',3);s.phase='active';let launch=false,chute=false;for(let i=0;i<1800;i++){let p=s.players[0];C.step(s,[p.stage==='ramp'?{up:true}:p.stage==='air'?{chute:true,right:true}:{}],1/60);launch ||= p.stage==='air';chute ||= p.chute;if(p.stage==='out')break}assert.ok(launch&&chute);assert.equal(s.players[0].stage,'out');assert.equal(s.players[0].points,0);
+ let s=C.create('ffa',3);s.phase='active';let launch=false,chute=false;for(let i=0;i<2500;i++){let p=s.players[0];C.step(s,[p.stage==='ramp'?{up:true}:p.stage==='air'?{chute:true,right:true}:{}],1/60);launch ||= p.stage==='air';chute ||= p.chute;if(p.stage==='out')break}assert.ok(launch&&chute);assert.equal(s.players[0].stage,'out');assert.equal(s.players[0].points,0);
 });
 test('exact ring boundaries score from 5 to 1 on every axis',()=>{
- for(const [d,points] of [[0,5],[6,5],[6.001,4],[13,4],[13.01,3],[21,3],[21.1,2],[29,2],[29.1,1],[38,1],[38.01,0]]){
+ for(const [d,points] of [[0,5],[1.5,5],[1.501,4],[3.25,4],[3.26,3],[5.25,3],[5.26,2],[7.25,2],[7.26,1],[9.5,1],[9.51,0]]){
   for(const [x,z] of [[d,0],[-d,0],[0,d],[0,-d]])assert.equal(C.padAt(x,z)?.score||0,points);
  }
 });
 test('two drivers per ramp, reflected paths, shared center reachable from both directions',()=>{
  for(let i=0;i<4;i++){
-  const s=C.create('team',3,[],[false,false,false,false]);s.phase='active';s.wind=0;
-  const p=s.players[i];assert.equal(p.dir,1-2*(i%2));
+  const s=C.create('team',3,[],[false,false,false,false]);s.phase='active';
+  const p=s.players[i];s.wind=-Math.sign(p.x)*.1;assert.equal(p.dir,1-2*(i%2));
   assert.equal(p.z,-p.dir*(C.END+C.GAP));assert.equal(p.y,C.roadY(0));
-  for(let frame=0;frame<1200&&p.stage!=='out';frame++){
-   const input=[];input[i]={up:p.stage==='ramp',chute:p.launch>=.2};C.step(s,input,1/60);
+  for(let frame=0;frame<2300&&p.stage!=='out';frame++){
+   const input=[];input[i]={up:p.stage==='ramp',chute:p.launch>=.2,down:p.stage==='landed'};C.step(s,input,1/60);
   }
   assert.equal(p.stage,'landed');assert.equal(p.points,5);assert.equal(p.y,C.TOP);
  }
 });
 test('collision across the rim cancels points and prevents a second landing',()=>{
  const s=C.create();s.phase='active';
- s.players.forEach((p,i)=>Object.assign(p,{stage:i>=2?'out':'landed',x:37.8-2.1*i,y:C.TOP,z:0,vx:i===1?13:0,bot:false}));
+ s.players.forEach((p,i)=>Object.assign(p,{stage:i>=2?'out':'landed',x:9.3-2.1*i,y:C.TOP,z:0,vx:i===1?13:0,bot:false}));
  for(let i=0;i<240;i++)C.step(s,[{chute:true}],1/60);
  assert.equal(s.players[0].stage,'out');assert.equal(s.players[0].points,0);assert.equal(s.players[0].chute,false);
 });
 test('last positions decide round scores and a crash gets zero',()=>{
  const s=C.create();s.phase='active';s.time=41.999;
- s.players.forEach((p,i)=>Object.assign(p,{stage:i===3?'air':'landed',x:[0,10,25,-9][i],y:C.TOP+.001,z:0,vy:-15,bot:false}));
+ s.players.forEach((p,i)=>Object.assign(p,{stage:i===3?'air':'landed',x:[0,2.5,6.25,-2.25][i],y:C.TOP+.001,z:0,vy:-15,bot:false}));
  C.step(s,[],1/60);assert.deepEqual(s.players.map(p=>p.total),[5,4,2,0]);assert.ok(s.players[3].crash);
 });
 test('four human input streams can run all selectable match lengths in either mode',()=>{

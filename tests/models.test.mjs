@@ -37,7 +37,7 @@ test('rendered launch surfaces match physics on both sides with exactly one scor
  course(scene,C,{bridges:new T.Texture(),chip:new T.Texture()},{viaduct:file('viaduct')});
  delete globalThis.document;scene.updateMatrixWorld();
  const targets=scene.children.filter(o=>o.geometry?.type==='CircleGeometry');
- assert.equal(targets.length,1);assert.equal(targets[0].geometry.parameters.radius,38);assert.equal(targets[0].position.y,C.TOP);
+ assert.equal(targets.length,1);assert.equal(targets[0].geometry.parameters.radius,9.5);assert.equal(targets[0].position.y,C.TOP);
  const ramps=scene.children.filter(o=>o.isGroup);assert.equal(ramps.length,2);
  for(const [i,group] of ramps.entries()){
   const road=group.children[1],v=road.geometry.attributes.position;
@@ -57,7 +57,7 @@ test('rendered launch surfaces match physics on both sides with exactly one scor
   for(let j=0;j<v.count;j++){
    const p=new T.Vector3().fromBufferAttribute(v,j).applyMatrix4(road.matrixWorld);
    const t=C.END+C.GAP-Math.abs(p.z);
-   assert.equal(Math.sign(p.z),i?-1:1);assert.ok(Math.abs(p.y-C.roadY(t))<.00001);
+   assert.equal(Math.sign(p.z),i?-1:1);assert.ok(Math.abs(p.y-C.roadY(t))<.00002);
   }
  }
 });

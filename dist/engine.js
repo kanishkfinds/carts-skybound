@@ -4,13 +4,14 @@
 const COLORS=['#2ce3c5','#f7a64b','#a996ff','#f07196'];
 const NAMES=['YOU','MILO','NOVA','AXEL'];
 const RINGS=[
- {r:6,score:5,color:'#ffcb32'}, {r:13,score:4,color:'#ed3844'},
- {r:21,score:3,color:'#3267d3'}, {r:29,score:2,color:'#21283b'}, {r:38,score:1,color:'#f5efe1'}
+ {r:1.5,score:5,color:'#ffcb32'}, {r:3.25,score:4,color:'#ed3844'},
+ {r:5.25,score:3,color:'#3267d3'}, {r:7.25,score:2,color:'#21283b'}, {r:9.5,score:1,color:'#f5efe1'}
 ];
+const RADIUS=RINGS.at(-1).r;
 // Distances in metres, seconds, and radians. The launch tangents and surface
 // come from the same integrated slope, including the last fraction of a step.
-const END=300, GAP=301, TOP=10, GRAV=9.81, MAX=62, EDGE=7.45;
-const HALF_WIDTH=9, APRON=10, LIP=63, STEP=1/120, OPEN_TIME=.78;
+const END=300, GAP=602, TOP=10, GRAV=9.81, MAX=62, EDGE=7.45;
+const HALF_WIDTH=9, APRON=10, LIP=151.8, STEP=1/120, OPEN_TIME=.78;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const approach=(a,b,k)=>a+(b-a)*(1-Math.exp(-k));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -26,14 +27,14 @@ const roadY=t=>baseHeight+rise(t);
 const padAt=(x,z)=>RINGS.find(r=>Math.hypot(x,z)<=r.r);
 function makeRacer(i,name=NAMES[i],bot=i>0) {
  const dir=i%2?-1:1;
- return {id:i,name,bot,color:COLORS[i],total:0,history:[],dir,run:0,x:dir*(i<2?-3:3),y:roadY(0),z:-dir*(GAP+END),heading:dir===1?0:Math.PI,vx:0,vz:0,vy:0,speed:0,pitch:Math.atan(slope(0)),roll:0,steer:0,spin:0,armed:false,inflate:0,compression:0,springSpeed:0,chute:false,stage:'ramp',points:0,settled:0,launch:0,hit:0};
+ return {id:i,name,bot,color:COLORS[i],total:0,history:[],dir,run:0,x:dir*(i<2?-3:3),y:roadY(0),z:-dir*(GAP+END),heading:dir===1?0:Math.PI,vx:0,vz:0,vy:0,speed:0,flip:0,flipRate:0,pitch:Math.atan(slope(0)),roll:0,steer:0,spin:0,armed:false,inflate:0,compression:0,springSpeed:0,chute:false,stage:'ramp',points:0,settled:0,launch:0,hit:0};
 }
 function create(mode='ffa',rounds=5,names=NAMES,bots=[false,true,true,true]){
- return {mode,rounds,round:1,phase:'countdown',timer:3,time:0,wind:0.8,players:Array.from({length:mode==='duel'?2:4},(_,i)=>({...makeRacer(i,names[i]||NAMES[i],bots[i]??true),color:COLORS[mode==='team'?i%2:i]})),finishDelay:0};
+ return {mode,rounds,round:1,phase:'countdown',timer:3,time:0,wind:.1,players:Array.from({length:mode==='duel'?2:4},(_,i)=>({...makeRacer(i,names[i]||NAMES[i],bots[i]??true),color:COLORS[mode==='team'?i%2:i]})),finishDelay:0};
 }
 function startRound(s){
  s.phase='countdown';s.timer=3;s.time=0;s.finishDelay=0;
- s.wind=[.8,-1.7,2.1,-.8,1.4][(s.round-1)%5];
+ s.wind=[.1,-.2,.3,-.1,.2][(s.round-1)%5];
  s.players=s.players.map((p,i)=>({...makeRacer(i,p.name,p.bot),color:p.color,total:p.total,history:p.history}));
 }
 function scoreAt(p){return p.stage==='landed'?(padAt(p.x,p.z)?.score||0):0;}
@@ -42,13 +43,13 @@ function botInput(p,s){
  if(p.stage==='landed')return {down:true};
  if(p.stage!=='air')return {};
  const n=(p.id*3+s.round*7)%11;
- const dx=(p.id<2?-1:1)*p.dir*(1+n*.93)-p.x;
- const dz=p.dir*((n*5)%18-11)-p.z;
+ const dx=(p.id<2?-1:1)*p.dir*(1+n*.28)-p.x;
+ const dz=p.dir*(n%4-7)-p.z;
  const h=Math.max(0,p.y-TOP),d=Math.hypot(dx,dz);
  const delta=wrap(Math.atan2(dx-s.wind*h/6.2,dz)-p.heading);
- const steer=delta-.18*p.steer;
- return {chute:p.launch>.68+n*.061,left:d>9&&steer<-.035,right:d>9&&steer>.035,
- up:p.inflate===1&&d>h*3.5+9,down:p.inflate===1&&(d<h*3.21+4||d<8)};
+ const steer=delta-.09*p.steer;
+ return {chute:p.launch>.68+n*.061,left:d>8&&steer<-.006,right:d>8&&steer>.006,
+ up:p.inflate===1&&d>h*3.39+10,down:p.inflate===1&&(d<h*3.38+2||d<3)};
 }
 function fall(p){
  p.stage='fall';p.chute=p.armed=false;p.inflate=0;p.points=p.settled=0;
@@ -56,13 +57,13 @@ function fall(p){
  p.vy=Math.min(p.vy,0);
 }
 function coast(p,brake,dt){
- const k=brake?4.6:2.1;
+ const k=brake?2.3:1.05;
  const drag=Math.exp(-k*dt);
  p.x+=p.vx*(1-drag)/k;p.z+=p.vz*(1-drag)/k;
  p.vx*=drag;p.vz*=drag;
  p.speed=Math.hypot(p.vx,p.vz);
  p.settled=p.speed<.55?p.settled+dt:0;
- p.pitch*=Math.exp(-dt*12);p.roll*=Math.exp(-dt*10);
+ p.pitch+=wrap(-p.pitch)*(1-Math.exp(-dt*12));p.roll*=Math.exp(-dt*10);
  // A critically damped suspension takes up the landing impulse. Only the
  // sprung body moves. Tyres stay on the scoring plane throughout the slide.
  const q=p.springSpeed+16*p.compression,decay=Math.exp(-16*dt);
@@ -123,9 +124,9 @@ function fly(p,input,dt,wind){
  const flow=Math.hypot(vx-wind,vy,vz);
  const drag=.00083*flow;
  if(air){
-  p.heading=wrap(p.heading+p.steer*(.48*free+1.31*lift)*dt);
+  p.heading=wrap(p.heading+p.steer*(.78*free+.98*lift)*dt);
   // Banked air control bends the path without rotating the entire velocity.
-  const bank=free*p.steer*3.4;
+  const bank=free*p.steer*8;
   p.vx+=bank*Math.cos(p.heading)*dt;
   p.vz-=bank*Math.sin(p.heading)*dt;
  }
@@ -141,7 +142,15 @@ function fly(p,input,dt,wind){
  }
  p.speed=Math.hypot(p.vx,p.vz);
  const angle=Math.atan2(p.vy,Math.max(p.speed,4));
- const pitch=free*clamp(angle-.13*trim,-1.16,.45)+lift*(-.05-.115*trim);
+ // Pitch freely around the axle. Line tension rights the car on opening.
+ if(air&&!p.chute){
+  p.flipRate=approach(p.flipRate,-trim*2.15,dt*6);
+  p.flip+=p.flipRate*dt;
+ }else{
+  p.flipRate=0;
+  p.flip+=wrap(-p.flip)*(1-Math.exp(-dt*6));
+ }
+ const pitch=free*clamp(angle,-1.16,.45)+lift*(-.05-.31*trim)+p.flip;
  p.pitch=approach(p.pitch,pitch,dt*4.8);
  p.roll=approach(p.roll,-p.steer*(.39*free+.24*lift),dt*5.6);
  p.spin+=p.speed*Math.exp(-.45*p.launch)*dt;
@@ -175,6 +184,22 @@ function stepPlayer(p,input,dt,s){
  if(dt<=0)return;
  if(p.stage==='landed')coast(p,input.down,dt);
  else fly(p,input,dt,s.wind);
+}
+// Preview a hands-off glide and two stopping points. Run only for the local
+// HUD. A copy keeps steering, scoring and collisions authoritative.
+function landingGuide(driver,wind){
+ if(driver.stage!=='air'||driver.inflate!==1)return null;
+ const p={...driver},env={wind},neutral={};
+ for(let i=0;i<1600&&p.stage==='air';i++){
+  stepPlayer(p,neutral,p.y-TOP>12?1/30:STEP,env);
+ }
+ if(p.stage!=='landed')return null;
+ const stop=down=>{
+  const end={...p};
+  coast(end,down,12);
+  return {x:end.x,z:end.z,safe:!!padAt(end.x,end.z)};
+ };
+ return {x:p.x,z:p.z,brake:stop(true),coast:stop(false)};
 }
 function collide(s){
  for(let i=0;i<s.players.length;i++)for(let j=i+1;j<s.players.length;j++){
@@ -263,6 +288,6 @@ function motion(){
  }
  return {save:s=>copy(previous,s),sample:(s,t)=>between(previous,s,t),push,play};
 }
-const api={motion,STEP,HALF_WIDTH,APRON,LIP,OPEN_TIME,COLORS,NAMES,RINGS,GAP,EDGE,slope,END,TOP,MAX,clamp,roadY,padAt,create,step,standings,startRound};
+const api={landingGuide,RADIUS,motion,STEP,HALF_WIDTH,APRON,LIP,OPEN_TIME,COLORS,NAMES,RINGS,GAP,EDGE,slope,END,TOP,MAX,clamp,roadY,padAt,create,step,standings,startRound};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Carts=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -137,6 +137,7 @@ function renderHUD(){
  $('wind').textContent='WIND '+Math.abs(game.wind).toFixed(1)+' m/s '+(game.wind*p.dir>=0?'→':'←');
  $('phaseText').textContent=game.phase==='countdown'?'GET READY':game.phase==='intermission'?'ATTEMPT COMPLETE':game.phase==='finished'?'MATCH COMPLETE':'IN PLAY';
  $('speed').textContent=Math.round(p.speed*3.6);$('speedFill').style.width=Math.min(100,p.speed/Carts.MAX*100)+'%';$('altitude').textContent=Math.max(0,Math.round(p.y-Carts.TOP))+' m';$('chute').textContent=p.chute?(p.inflate<1?'OPENING':'DEPLOYED'):p.armed?'ARMED':p.stage==='landed'?'RELEASED':'STOWED';$('chute').style.color=p.chute?'#54e6bd':'';
+ const guide=Carts.landingGuide(p,game.wind);
  const key=game.players.map(r=>r.total).join(',');
  if(key!==scoreKey){
  scoreKey=key;
@@ -153,8 +154,11 @@ function renderHUD(){
    const remain=Math.max(0,p.y-Carts.TOP);
    title=pad?'Above ring '+pad.score:Math.round(dist)+' m to center';
    const beyond=p.x*p.vx+p.z*p.vz>0;
-   sub=beyond&&dist>6?'Turn toward the center':dist<remain*2.9+6?'Hold '+brake+' to slow down':dist>remain*3.6+10?'Hold '+throttle+' to extend glide':'Coast · '+steer+' to steer';}
-  if(p.stage==='landed'){title='+'+p.points+(p.points===1?' point':' points')+' · hold your ring';sub='Watch for cars landing near you';}
+   sub=beyond&&dist>1.5?'Turn toward the center':dist<remain*3.38+2?'Hold '+brake+' to slow down':dist>remain*3.39+10?'Hold '+throttle+' to extend glide':'Coast · '+steer+' to steer';}
+  if(guide&&p.y-Carts.TOP<18){
+   sub=!guide.brake.safe?'Steer toward the center':!guide.coast.safe?'Skid risk · '+brake+' on contact':brake+' on contact for a short stop';
+  }
+  if(p.stage==='landed'){title='+'+p.points+(p.points===1?' point':' points')+' · hold your ring';sub='Hold '+brake+' to stop the skid';}
   if(p.stage==='fall'){title='Off the target';sub='No points this attempt'}
   if(p.stage==='out'){title=p.crash?'Hard landing':'Missed the target';sub='0 points · waiting for other drivers'}
  }
@@ -163,18 +167,27 @@ function renderHUD(){
  if(lastPhase!==game.phase){if(game.phase==='active')beep(740,.22);if(game.phase==='intermission')beep(430+p.points*90,.25);lastPhase=game.phase}
  if(lastStage!==p.stage){if(p.stage==='air')beep(380);if(p.stage==='out')beep(130,.25);lastStage=p.stage}
  if(game.phase==='finished'&&$('results').hidden)results();
- drawMap()
+ drawMap(guide)
 }
-function drawMap(){
+function drawMap(guide){
  const c=$('map'),ctx=c.getContext('2d'),w=c.width,h=c.height;
  const player=game.players[me],dir=player.dir;
- const zoom=player.stage==='out'?1.9:Math.min(2,85/Math.max(1,Math.hypot(player.x,player.z)));
+ const zoom=player.stage==='out'||guide?8:Math.min(8,85/Math.max(1,Math.hypot(player.x,player.z)));
  const x=a=>w/2+a*zoom*dir,y=a=>h/2-a*zoom*dir;
  const circle=(a,b,r,color)=>{ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()};
  ctx.fillStyle='#0d2732';ctx.fillRect(0,0,w,h);
  ctx.fillStyle='#637982';
  for(const sign of [-1,1])ctx.fillRect(x(-Carts.HALF_WIDTH*dir),y(sign*Carts.GAP),2*Carts.HALF_WIDTH*zoom,-sign*dir*zoom*Carts.END);
  for(const ring of [...Carts.RINGS].reverse())circle(x(0),y(0),ring.r*zoom,ring.color);
+ if(guide){
+  const dot=(p,color)=>{
+   const a=Carts.clamp(x(p.x),7,w-7),b=Carts.clamp(y(p.z),7,h-7);
+   circle(a,b,6,'#071b24');circle(a,b,4,color);
+  };
+  ctx.beginPath();ctx.moveTo(x(guide.x),y(guide.z));ctx.lineTo(x(guide.coast.x),y(guide.coast.z));
+  ctx.lineWidth=3;ctx.strokeStyle='#0c2330';ctx.stroke();
+  dot(guide,'#fff');dot(guide.coast,'#ff8736');dot(guide.brake,'#64ff85');
+ }
  $('mapScale').textContent='▲ '+(dir===1?'N':'S');
  for(const p of game.players){
   if(p.stage==='out')continue;
@@ -186,7 +199,7 @@ function drawMap(){
 function results(){const rows=Carts.standings(game),tie=rows.length>1&&rows[0].total===rows[1].total,win=rows[0].ids.includes(me);$('winner').textContent=tie?'Dead heat!':win?'You win!':rows[0].name+' wins';$('winnerSub').textContent=rows[0].total+' points after '+game.rounds+' attempts';$('resultList').replaceChildren();for(const row of rows){const d=document.createElement('div');d.className='resultrow';const i=document.createElement('i');i.style.background=row.color;const name=document.createElement('span');name.textContent=row.name;const detail=document.createElement('small');detail.textContent=row.ids.map(id=>game.players[id].history.join(' · ')).join(' / ');const score=document.createElement('strong');score.textContent=row.total;d.append(i,name,detail,score);$('resultList').append(d)}$('rematch').disabled=role==='guest'||role==='localGuest';$('rematch').textContent=$('rematch').disabled?'WAITING FOR HOST':'PLAY AGAIN';show('results');beep(win?830:320,.4)}
 // Direct peer-to-peer signaling. Offers and answers contain ICE candidates, no backend required.
 // Peers must use the same course coordinates and pose fields.
-const wireVersion=4;
+const wireVersion=6;
 const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 function encode(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))}
 function decode(str){return JSON.parse(decodeURIComponent(escape(atob(str.trim()))))}
@@ -235,7 +248,7 @@ $('copyOffer').onclick=()=>copy('offer');$('copyResponse').onclick=()=>copy('res
 // BroadcastChannel alternative for local testing (same browser and origin).
 function localConnect(host){
  closeNetwork();let code=$('localCode').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');if(!code){status('Enter a room code');return}if(!window.BroadcastChannel){status('Same-browser rooms are not supported');return}
- localId=crypto.randomUUID?.()||String(Math.random());role=host?'localHost':'localGuest';localBC=new BroadcastChannel('carts-v4-'+code);localBC.onmessage=e=>{
+ localId=crypto.randomUUID?.()||String(Math.random());role=host?'localHost':'localGuest';localBC=new BroadcastChannel('carts-v6-'+code);localBC.onmessage=e=>{
  const m=e.data;if(m.from===localId)return;
  if(role==='localHost'){
   if(m.type==='join'&&!playing){let old=localSlots.get(m.from);let slot=old?.slot||[1,2,3].find(i=>![...localSlots.values()].some(p=>p.slot===i));if(slot){localSlots.set(m.from,{slot,name:safeName(m.name)});localBC.postMessage({type:'welcome',from:localId,to:m.from,id:slot});renderRoster();status('Friend joined. Start when ready.')}else localBC.postMessage({type:'full',from:localId,to:m.from});}

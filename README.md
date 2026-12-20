@@ -2,7 +2,7 @@
 
 **[▶ Play CARTS Skybound in your browser](https://kanishkfinds.github.io/carts-skybound/)**
 
-Launch a parachute-equipped car from one of two opposing 300 m ramps and land on one circular target above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all. Select **View arena** for an overhead look at both launch points.
+Launch a parachute-equipped car from one of two opposing 300 m ramps and land on a 19 m circular target 602 m from either launch lip above an alpine reservoir. Choose 1v1, 2v2 or four-player free-for-all. Select **View arena** for an overhead look at both launch points.
 
 ## Quick start
 
@@ -27,8 +27,8 @@ Use the music button to mute or unmute. The overhead camera and the reduced moti
 
 ## Controls
 
-- **W / ↑** — accelerate down the ramp or extend your glide
-- **S / ↓** — brake on the ramp, slow your glide or brake after landing
+- **W / ↑** — accelerate, flip forward in free fall or extend your glide
+- **S / ↓** — brake, flip backward in free fall or slow your glide
 - **A/D or ←/→** — steer
 - **Space** — arm the parachute on ascent or open it during free fall
 - **C** — change between chase and tactical camera
@@ -37,17 +37,19 @@ Use the music button to mute or unmute. The overhead camera and the reduced moti
 
 Hold **W** for the full run down the ramp. Release it when the car leaves the lip. Tap **Space** during the climb to open the chute at the top of the arc. You can also arm it in the final 15 m of the ramp. For a longer free fall, wait until the car starts descending before you tap. The canopy needs about 0.8 seconds to inflate. Opening too close to the target can cause a crash.
 
-Steer gently against the wind. Hold **S** on touchdown to shorten the slide. On a touch screen, use **Drive**, **Chute**, the steering arrows and **Brake**.
+Before the chute opens, hold **W** or **S** to rotate forward or backward. **A/D** turn and bank the car. Opening the chute levels the car.
+
+Steer gently against the wind. The map previews a glide with the controls released. White shows touchdown, green predicts a braked stop and orange predicts a coasting stop. Other cars can change the outcome. At normal glide speed you can slide about 11 m across the 19 m board. Hold **S** on touchdown to shorten the slide. On a touch screen, use **Drive**, **Chute**, the steering arrows and **Brake**.
 
 The score uses the distance from the center of the target to the center of the car at the end of each attempt. If the center is precisely on a boundary, the inner ring wins.
 
 | Zone | Distance from center | Points |
 | --- | --- | --- |
-| Gold | Up to 6 m | 5 |
-| Red | Over 6 to 13 m | 4 |
-| Blue | Over 13 to 21 m | 3 |
-| Black | Over 21 to 29 m | 2 |
-| White | Over 29 to 38 m | 1 |
+| Gold | Up to 1.5 m | 5 |
+| Red | Over 1.5 to 3.25 m | 4 |
+| Blue | Over 3.25 to 5.25 m | 3 |
+| Black | Over 5.25 to 7.25 m | 2 |
+| White | Over 7.25 to 9.5 m | 1 |
 | Miss, crash or knocked off | Outside or eliminated | 0 |
 
 Cars can knock opponents out of scoring zones. Each attempt lasts up to 42 seconds and ends early after the cars settle. The highest total after 3, 5 or 7 attempts wins. Equal totals tie.

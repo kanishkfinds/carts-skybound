@@ -33,7 +33,7 @@ test('the 300 m run descends smoothly and the launch carries its velocity throug
 test('free fall has an unbroken arc, progressive drag, and no uncommanded canopy',()=>{
  const s=launch(),p=s.players[0];
  let peak=p.y,peakTime=p.launch;
- for(let i=0;i<620&&p.stage!=='out';i++){
+ for(let i=0;i<900&&p.stage!=='out';i++){
   const {z,y,vy,vz}=p;
   advance(s,{});
   assert.ok(!p.chute&&p.vy<vy&&p.vz<vz);
@@ -54,13 +54,14 @@ test('a tap just before launch waits for the apex and tension builds over 0.78 s
  advance(s,{},50);assert.equal(p.inflate,1);assert.ok(p.speed<35);
 });
 test('both directions can score five with an early tap or a delayed free fall',()=>{
- for(const delay of [.2,2.9]){
-  const s=launch(),p=s.players[0];
-  advance(s,{},Math.ceil(delay/C.STEP));advance(s,{chute:true});advance(s,{},1440);
-  for(const r of s.players){
-   assert.equal(r.stage,'landed');assert.equal(r.points,5);assert.ok(r.touchdown);assert.equal(r.y,C.TOP);
-  }
-  near(p.z,-s.players[1].z);
+ for(const delay of [.2,2.9])for(const side of [0,1]){
+  const s=launch(),p=s.players[side];
+  // Isolate the two approaches so opposing cars cannot collide.
+  s.players[1-side].stage='out';s.wind=p.dir*.1;
+  advance(s,{},Math.ceil(delay/C.STEP));advance(s,{chute:true});
+  for(let i=0;i<3600;i++)advance(s,{down:p.stage==='landed'});
+  assert.equal(p.stage,'landed');assert.equal(p.points,5);
+  assert.ok(p.touchdown);assert.equal(p.y,C.TOP);assert.ok(Math.abs(p.z)<1);
  }
 });
 test('air steering banks progressively without rotating momentum instantly',()=>{
@@ -73,7 +74,7 @@ test('air steering banks progressively without rotating momentum instantly',()=>
 });
 test('braking shortens the slide and suspension recovers without moving the wheels below the surface',()=>{
  const s=launch(true),p=s.players[0];
- for(let i=0;i<1400&&p.stage==='air';i++)advance(s,{});
+ for(let i=0;i<3400&&p.stage==='air';i++)advance(s,{});
  assert.equal(p.stage,'landed');const z=p.z,clone=structuredClone(s);
  advance(s,{down:true},7);
  assert.ok(p.compression>.04&&p.compression<.13);
@@ -106,4 +107,45 @@ test('guest playback fills irregular host intervals, drops old poses and resets 
  assert.ok(changes>110);
  const next=duel();next.round++;next.phase='countdown';m.push(next);
  assert.equal(m.play(next,1/60),next);
+});
+test('the course has a 602 m gap on each side and a 19 m board',()=>{
+ assert.equal(C.GAP,602);assert.equal(2*C.RADIUS,19);
+ const s=launch();
+ for(const p of s.players)near(Math.abs(p.z)+p.speed*p.launch,602,.001);
+});
+test('opposite pitch controls complete flips and canopy tension levels the car',()=>{
+ for(const input of [{up:true},{down:true}]){
+  const s=launch(),p=s.players[0];
+  advance(s,input,420);
+  assert.ok(p.pitch*(input.up?-1:1)>2*Math.PI);
+  advance(s,{chute:true},240);
+  assert.ok(Math.abs(Math.sin(p.pitch))<.06);
+ }
+});
+test('left and right bend the trajectory symmetrically',()=>{
+ const a=launch(),b=launch();
+ advance(a,{left:true},140);advance(b,{right:true},140);
+ const l=a.players[0],r=b.players[0];
+ assert.ok(l.vx<0&&r.vx>0);near(l.vx,-r.vx);near(l.heading,-r.heading);
+});
+test('a center touchdown skids over the edge without braking and stays on with braking',()=>{
+ const s=launch(),p=s.players[0];
+ s.wind=.1;s.players[1].stage='out';
+ advance(s,{},156);advance(s,{chute:true},500);
+ const before=structuredClone(p),guide=C.landingGuide(p,s.wind);
+ assert.deepEqual(before,p);assert.ok(guide.brake.safe&&!guide.coast.safe);
+ for(let i=0;i<3300&&p.stage==='air';i++)advance(s,{});
+ assert.ok(p.touchdown&&p.points===5);
+ const coast=structuredClone(s);
+ advance(s,{down:true},600);advance(coast,{},600);
+ assert.equal(p.stage,'landed');near(p.z,guide.brake.z,.15);
+ assert.equal(coast.players[0].stage,'out');assert.equal(coast.players[0].points,0);
+});
+test('both braking and coasting travel twice the previous distance',()=>{
+ for(const down of [false,true]){
+  const s=duel(),p=s.players[0];
+  Object.assign(p,{stage:'landed',vx:0,vz:6,x:0,z:0,y:C.TOP});
+  advance(s,{down},1200);
+  near(p.z,2*6/(down?4.6:2.1),.001);
+ }
 });

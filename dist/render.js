@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {vehicle,car} from './models.js?v=4';
-import {environment,course} from './course.js?v=4';
+import {vehicle,car} from './models.js?v=6';
+import {environment,course} from './course.js?v=6';
 const C=window.Carts,asset='./assets/strada/',V=(...args)=>new T.Vector3(...args);
 const loading=document.getElementById('loading'),bar=document.getElementById('progress');
 const names=['corsa','corsa-lite','viaduct','crinale','onda'];
@@ -211,9 +211,9 @@ function init({maps,data},renderer){
    const shift=mobile||overview?0:Math.min(.155,210/width);
    camera.setViewOffset(width,height,shift*width,mobile&&!overview?height*.27:0,width,height);
   }else if(watching){
-   eye.set(15*dir,76,44*dir);aim.set(0,10,0);focus.set(0,10,0);desiredFov=64;
+   eye.set(6*dir,29,15*dir);aim.set(0,10,0);focus.set(0,10,0);desiredFov=64;
   }else if(cam){
-   eye.set(px,py+40,pz+dir*7);aim.set(px,py,pz-dir*6);desiredFov=68;
+   eye.set(px,py+21,pz+dir*4);aim.set(px,py,pz-dir*3);desiredFov=68;
   }else if(p.stage==='ramp'){
    const speed=p.speed/C.MAX;
    const follow=(mobile?9.4:7.1)+speed*1.75;
@@ -269,7 +269,7 @@ try{
  window.Arena.draw(null,0,0,false,performance.now()/1000);
  if(shaderError)throw Error('Could not compile the arena shaders on this device.');
  await import('./effects.js?v=5');
- await import('./app.js?v=5');
+ await import('./app.js?v=6');
  loading.hidden=true;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loading.hidden=false;loading.textContent='Graphics interrupted. Restoring the arena…'});
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
